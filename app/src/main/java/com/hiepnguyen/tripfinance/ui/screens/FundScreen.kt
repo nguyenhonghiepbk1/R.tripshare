@@ -7,8 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -25,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
@@ -330,7 +333,7 @@ fun FundScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddFundContributionDialog(
     members: List<TripMemberEntity>,
@@ -340,6 +343,11 @@ fun AddFundContributionDialog(
     onSave: (memberId: String, amount: Long, currency: String, exchangeRate: Double, note: String) -> Unit
 ) {
     var selectedMemberId by remember { mutableStateOf(members.firstOrNull()?.id ?: "") }
+    LaunchedEffect(members) {
+        if (members.none { it.id == selectedMemberId }) {
+            selectedMemberId = members.firstOrNull()?.id ?: ""
+        }
+    }
     var amountText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf(AppStrings.defaultRoundOneNote(lang)) }
 
@@ -371,19 +379,48 @@ fun AddFundContributionDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag("fund_dialog_scroll_column"),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(AppStrings.contributingMemberLabel(lang), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fund_member_selector"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     members.forEach { m ->
+                        val isSelected = selectedMemberId == m.id
                         FilterChip(
-                            selected = selectedMemberId == m.id,
+                            selected = isSelected,
                             onClick = { selectedMemberId = m.id },
-                            label = { Text(m.name.split(" ").last(), fontSize = 11.sp) }
+                            leadingIcon = if (isSelected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            } else null,
+                            label = {
+                                Text(
+                                    text = m.name,
+                                    fontSize = 12.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AmberTertiaryContainer,
+                                selectedLabelColor = AmberOnTertiaryContainer,
+                                selectedLeadingIconColor = AmberOnTertiaryContainer
+                            ),
+                            modifier = Modifier.testTag("fund_member_chip_${m.id}")
                         )
                     }
                 }
