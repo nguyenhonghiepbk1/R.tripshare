@@ -1,6 +1,6 @@
-TripFinance v20.0:
-• Group expense tracking, flexible split options, debt reconciliation, and transfer suggestions.
-• Added "Transferred" checkbox for settlement suggestions (editable even on settled trips).
-• Multi-sheet Excel (.xlsx) export with formula injection protection and standard A4 PDF reports.
-• JSON backup with optional AES-GCM + 600,000-iteration PBKDF2 passphrase encryption.
-• 100% Offline-only operation, zero internet permissions, local SQLCipher AES-256 encrypted database.
+TripFinance v27.0:
+• Added Indonesian Rupiah (IDR - Rp) with default exchange rates and whole-unit rounding.
+• Fixed group fund member picker: shows full names wrapping neatly for large groups.
+• Standardized currency precision (whole units for VND/THB/JPY/CNY/KRW/IDR; 2 decimals for others) and fair equal splits.
+• Amount-bound "Transferred" checkmarks available once settlement is locked.
+• Full VI/EN bilingual support and single-line adaptive bars across phone sizes.

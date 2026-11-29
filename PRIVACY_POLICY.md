@@ -1,7 +1,7 @@
 # CHÍNH SÁCH QUYỀN RIÊNG TƯ / PRIVACY POLICY - TRIPFINANCE
 
-*Ngày có hiệu lực: 02 tháng 11 năm 2026*  
-*Phiên bản: 25.0 (Mã gói ứng dụng: `com.hiepnguyen.tripfinance.oddnis`)*
+*Ngày có hiệu lực: 29 tháng 11 năm 2026 / Effective Date: November 29, 2026*  
+*Phiên bản / Version: 27.0 (Mã gói ứng dụng: `com.hiepnguyen.tripfinance.oddnis`)*
 
 ---
 

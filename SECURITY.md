@@ -3,7 +3,7 @@
 Dự án **TripFinance** áp dụng các biện pháp bảo vệ dữ liệu kỹ thuật minh bạch, thực tế và chặt chẽ nhằm bảo vệ thông tin quản lý tài chính của người dùng trên nền tảng Android.
 
 - **Mã gói ứng dụng (Application ID):** `com.hiepnguyen.tripfinance.oddnis`
-- **Phiên bản hiện tại:** `20.0`
+- **Phiên bản hiện tại:** `27.0`
 - **Quyền mạng:** Không khai báo quyền `android.permission.INTERNET`.
 
 ---
@@ -82,11 +82,12 @@ Tấn công Formula Injection xảy ra khi dữ liệu người dùng nhập (nh
 - **Kiểm Tra Ràng Buộc Đa Đoàn (Cross-Trip Validation):**
   - Hệ thống kiểm tra nghiêm ngặt ở cả tầng Repository và tầng cơ sở dữ liệu (SQLite Triggers) để đảm bảo người chi, người tạo, người nộp quỹ và các thành viên cùng chịu chi trong một khoản chi phải thuộc cùng một chuyến đi (`tripId`).
 - **Niêm Phong Sổ Cái (Settlement Freezing):**
-  - Khi chuyến đi được khóa sổ (`isSettled = 1`), hệ thống 15 SQLite triggers và tầng Repository chặn việc sửa hoặc xóa các khoản chi, phân bổ, quỹ chung, tỷ giá hoặc thông tin chuyến đi.
-  - Riêng với bảng gợi ý chuyển khoản (`settlement_transfers`), trigger `trg_prevent_settlement_transfer_update_when_settled` chỉ cho phép cập nhật trạng thái `isCompleted` ("Đã chuyển") và `updatedAt` để phục vụ theo dõi thanh toán, trong khi chặn tuyệt đối mọi hành vi sửa đổi `amount`, `fromMemberId`, `toMemberId`, `tripId` hoặc xóa bản ghi.
-- **Thuật Toán Quyết Toán Phi Trạng Thái:**
+  - Khi chuyến đi được khóa sổ (`isSettled = 1`), hệ thống SQLite triggers và tầng Repository chặn việc sửa hoặc xóa các khoản chi, phân bổ, quỹ chung, tỷ giá hoặc thông tin chuyến đi.
+  - Riêng với bảng gợi ý chuyển khoản (`settlement_transfers`), thao tác đánh dấu **"Đã chuyển"** chỉ được phép thực hiện khi đoàn đã khóa sổ và luôn lưu kèm `completedAmount` khớp với số tiền gợi ý tại thời điểm đánh dấu. Trigger `trg_prevent_settlement_transfer_update_when_settled` chỉ cho phép cập nhật các trường `isCompleted`, `completedAmount` và `updatedAt`, đồng thời chặn tuyệt đối mọi hành vi sửa đổi `amount`, `fromMemberId`, `toMemberId`, `transferNote`, `tripId` hoặc xóa bản ghi.
+  - Các bước di trú CSDL Room không phá hủy dữ liệu (lên tới phiên bản schema `v8`) đều khôi phục đầy đủ toàn bộ ràng buộc và trigger khóa sổ sau khi hoàn tất.
+- **Thuật Toán Quyết Toán Phi Trạng Thái & Chính Xác Đơn Vị Tiền Tệ:**
   - Logic tính toán số dư và bù trừ nợ được đóng gói trong đối tượng bất biến `SettlementCalculationResult`, đảm bảo an toàn khi xử lý đồng thời đa luồng.
-  - Thuật toán chia tiền phân bổ phần dư theo thứ tự ưu tiên nhất quán, đảm bảo tổng số dư thành viên cân bằng với quỹ còn lại mà không có sai lệch.
+  - Tính toán lưu trữ theo đơn vị nhỏ nhất (`minor units`: bội số `1` cho `VND`, `THB`, `JPY`, `CNY`, `KRW`, `IDR` và bội số `100` cho tiền tệ 2 chữ số thập phân) kết hợp thuật toán chia đều / Hamilton Largest-Remainder đảm bảo tổng số dư thành viên luôn cân bằng tuyệt đối với quỹ còn lại và sai lệch tối đa 1 đơn vị nhỏ nhất.
 
 ---
 
@@ -105,8 +106,8 @@ Tấn công Formula Injection xảy ra khi dữ liệu người dùng nhập (nh
 
 | Phiên bản | Trạng thái hỗ trợ cập nhật bảo mật |
 | :--- | :--- |
-| **20.0 (Hiện tại)** | :white_check_mark: Được hỗ trợ đầy đủ |
-| < 20.0 | :x: Không còn hỗ trợ |
+| **27.0 (Hiện tại)** | :white_check_mark: Được hỗ trợ đầy đủ |
+| < 27.0 | :x: Không còn hỗ trợ |
 
 ---
 
