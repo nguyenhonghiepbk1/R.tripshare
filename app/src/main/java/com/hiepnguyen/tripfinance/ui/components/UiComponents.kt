@@ -79,6 +79,7 @@ object NumberFormatUtils {
             "KRW" -> "₩${formatter.format(amount)}"
             "THB" -> "${formatter.format(amount)} ฿"
             "CNY" -> "${formatter.format(amount)} ¥"
+            "IDR" -> "Rp ${formatter.format(amount)}"
             else -> "${formatter.format(amount)} $currency"
         }
     }
@@ -94,6 +95,7 @@ object NumberFormatUtils {
                 "KRW" -> "₩${formatter.format(intVal)}"
                 "THB" -> "${formatter.format(intVal)} ฿"
                 "CNY" -> "${formatter.format(intVal)} ¥"
+                "IDR" -> "Rp ${formatter.format(intVal)}"
                 else -> "${formatter.format(intVal)} $currency"
             }
         }

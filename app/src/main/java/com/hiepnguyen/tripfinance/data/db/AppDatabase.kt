@@ -398,11 +398,11 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("DROP TRIGGER IF EXISTS `trg_check_fund_update`")
                 db.execSQL("DROP TRIGGER IF EXISTS `trg_check_settlement_transfer_update`")
 
-                val twoDecimalTripCondition = "`tripId` IN (SELECT `id` FROM `trips` WHERE UPPER(TRIM(`baseCurrency`)) NOT IN ('VND', 'THB', 'JPY', 'CNY', 'KRW'))"
+                val twoDecimalTripCondition = "`tripId` IN (SELECT `id` FROM `trips` WHERE UPPER(TRIM(`baseCurrency`)) NOT IN ('VND', 'THB', 'JPY', 'CNY', 'KRW', 'IDR'))"
                 db.execSQL("UPDATE `expenses` SET `convertedTotalAmount` = `convertedTotalAmount` * 100 WHERE $twoDecimalTripCondition")
                 db.execSQL("UPDATE `expense_splits` SET `amount` = `amount` * 100 WHERE $twoDecimalTripCondition")
                 db.execSQL("UPDATE `fund_contributions` SET `convertedAmount` = `convertedAmount` * 100 WHERE $twoDecimalTripCondition")
-                db.execSQL("UPDATE `fund_contributions` SET `amount` = `amount` * 100 WHERE UPPER(TRIM(`currency`)) NOT IN ('VND', 'THB', 'JPY', 'CNY', 'KRW')")
+                db.execSQL("UPDATE `fund_contributions` SET `amount` = `amount` * 100 WHERE UPPER(TRIM(`currency`)) NOT IN ('VND', 'THB', 'JPY', 'CNY', 'KRW', 'IDR')")
                 db.execSQL("UPDATE `settlement_transfers` SET `amount` = `amount` * 100 WHERE $twoDecimalTripCondition")
                 db.execSQL("UPDATE `settlement_transfers` SET `completedAmount` = `completedAmount` * 100 WHERE `completedAmount` IS NOT NULL AND $twoDecimalTripCondition")
                 db.execSQL("UPDATE `settlement_snapshots` SET `totalExpenses` = `totalExpenses` * 100, `totalFundCollected` = `totalFundCollected` * 100, `totalFundSpent` = `totalFundSpent` * 100, `remainingFund` = `remainingFund` * 100 WHERE $twoDecimalTripCondition")

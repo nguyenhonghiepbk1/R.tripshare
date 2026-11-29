@@ -29,10 +29,11 @@ object SupportedCurrencies {
         CurrencyInfo("THB", "Baht Thái", "Thai Baht", "฿"),
         CurrencyInfo("CNY", "Nhân dân tệ", "Chinese Yuan", "¥"),
         CurrencyInfo("GBP", "Bảng Anh", "British Pound", "£"),
-        CurrencyInfo("AUD", "Đô la Úc", "Australian Dollar", "A$")
+        CurrencyInfo("AUD", "Đô la Úc", "Australian Dollar", "A$"),
+        CurrencyInfo("IDR", "Rupiah Indonesia", "Indonesian Rupiah", "Rp")
     )
 
-    val ZERO_DECIMAL_CURRENCIES: Set<String> = setOf("VND", "THB", "JPY", "CNY", "KRW")
+    val ZERO_DECIMAL_CURRENCIES: Set<String> = setOf("VND", "THB", "JPY", "CNY", "KRW", "IDR")
 
     fun isZeroDecimalCurrency(code: String): Boolean {
         return ZERO_DECIMAL_CURRENCIES.contains(code.trim().uppercase(Locale.ROOT))
@@ -90,6 +91,9 @@ object DefaultExchangeRates {
     const val RATE_THB = 720.0
     const val RATE_SGD = 19200.0
     const val RATE_CNY = 3550.0
+    const val RATE_GBP = 32500.0
+    const val RATE_AUD = 16600.0
+    const val RATE_IDR = 1.6
 
     val DEFAULT_RATES_MAP: Map<String, Double> = mapOf(
         "USD" to RATE_USD,
@@ -98,64 +102,77 @@ object DefaultExchangeRates {
         "KRW" to RATE_KRW,
         "THB" to RATE_THB,
         "SGD" to RATE_SGD,
-        "CNY" to RATE_CNY
+        "CNY" to RATE_CNY,
+        "GBP" to RATE_GBP,
+        "AUD" to RATE_AUD,
+        "IDR" to RATE_IDR
+    )
+
+    private val usdEquivalents = mapOf(
+        "USD" to 1.0,
+        "EUR" to 1.08,
+        "GBP" to 1.28,
+        "AUD" to 0.65,
+        "SGD" to 0.75,
+        "CNY" to 0.14,
+        "JPY" to 0.0066,
+        "THB" to 0.028,
+        "KRW" to 0.00073,
+        "IDR" to 0.000063,
+        "VND" to 0.0000392
+    )
+
+    private val vndEquivalents = mapOf(
+        "VND" to 1.0,
+        "USD" to RATE_USD,
+        "EUR" to RATE_EUR,
+        "GBP" to RATE_GBP,
+        "AUD" to RATE_AUD,
+        "SGD" to RATE_SGD,
+        "CNY" to RATE_CNY,
+        "JPY" to RATE_JPY,
+        "THB" to RATE_THB,
+        "KRW" to RATE_KRW,
+        "IDR" to RATE_IDR
     )
 
     fun getRate(currency: String): Double {
-        return DEFAULT_RATES_MAP[currency] ?: 1.0
+        return DEFAULT_RATES_MAP[currency.trim().uppercase(Locale.ROOT)] ?: 1.0
+    }
+
+    fun getDefaultRateForBase(currency: String, baseCurrency: String): Double {
+        val upperCode = currency.trim().uppercase(Locale.ROOT)
+        val upperBase = baseCurrency.trim().uppercase(Locale.ROOT)
+        if (upperCode == upperBase) return 1.0
+        val rate = when (upperBase) {
+            "VND" -> vndEquivalents[upperCode] ?: 1.0
+            "USD" -> usdEquivalents[upperCode] ?: 1.0
+            else -> {
+                val codeInUsd = usdEquivalents[upperCode] ?: 1.0
+                val baseInUsd = usdEquivalents[upperBase] ?: 1.0
+                if (baseInUsd > 0.0) codeInUsd / baseInUsd else 1.0
+            }
+        }
+        return if (rate > 0.0) rate else 1.0
     }
 
     /**
      * Tỷ giá khởi tạo tương đối giữa các cặp tiền tệ phổ biến so với tiền tệ gốc.
      */
     fun getDefaultRatesForBase(baseCurrency: String, tripId: String): List<com.hiepnguyen.tripfinance.data.entity.ExchangeRateEntity> {
-        val allCodes = listOf("VND", "USD", "EUR", "JPY", "KRW", "SGD", "THB", "CNY", "GBP", "AUD")
-        val usdEquivalents = mapOf(
-            "USD" to 1.0,
-            "EUR" to 1.08,
-            "GBP" to 1.28,
-            "AUD" to 0.65,
-            "SGD" to 0.75,
-            "CNY" to 0.14,
-            "JPY" to 0.0066,
-            "THB" to 0.028,
-            "KRW" to 0.00073,
-            "VND" to 0.0000392
-        )
-
-        val vndEquivalents = mapOf(
-            "VND" to 1.0,
-            "USD" to 25450.0,
-            "EUR" to 27600.0,
-            "GBP" to 32500.0,
-            "AUD" to 16600.0,
-            "SGD" to 19200.0,
-            "CNY" to 3550.0,
-            "JPY" to 168.0,
-            "THB" to 720.0,
-            "KRW" to 18.5
-        )
-
-        val upperBase = baseCurrency.uppercase()
+        val allCodes = SupportedCurrencies.LIST.map { it.code }
+        val upperBase = baseCurrency.trim().uppercase(Locale.ROOT)
         val list = mutableListOf<com.hiepnguyen.tripfinance.data.entity.ExchangeRateEntity>()
 
         for (code in allCodes) {
             if (code.equals(upperBase, ignoreCase = true)) continue
-            val rate: Double = when (upperBase) {
-                "VND" -> vndEquivalents[code] ?: 1.0
-                "USD" -> usdEquivalents[code] ?: 1.0
-                else -> {
-                    val codeInUsd = usdEquivalents[code] ?: 1.0
-                    val baseInUsd = usdEquivalents[upperBase] ?: 1.0
-                    if (baseInUsd > 0.0) codeInUsd / baseInUsd else 1.0
-                }
-            }
+            val rate = getDefaultRateForBase(code, upperBase)
             list.add(
                 com.hiepnguyen.tripfinance.data.entity.ExchangeRateEntity(
                     id = java.util.UUID.randomUUID().toString(),
                     tripId = tripId,
                     currencyCode = code,
-                    rateToBase = if (rate > 0.0) rate else 1.0
+                    rateToBase = rate
                 )
             )
         }

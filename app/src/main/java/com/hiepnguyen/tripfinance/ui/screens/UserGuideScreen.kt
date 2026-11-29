@@ -237,13 +237,13 @@ fun UserGuideScreen(
                 summaryEn = "Ideal for overseas business trips with custom exchange rates.",
                 stepsVi = listOf(
                     "Vào tab 'Thành viên' (Settings), cuộn xuống phần 'Bảng Tỷ Giá Quy Đổi Ngoại Tệ'.",
-                    "Ứng dụng đã cài đặt sẵn tỷ giá tham khảo cho USD, EUR, JPY, KRW, THB, SGD, CNY...",
+                    "Ứng dụng đã cài đặt sẵn tỷ giá tham khảo cho USD, EUR, JPY, KRW, THB, SGD, CNY, IDR...",
                     "Bạn có thể nhấn nút 'Sửa' bên cạnh bất kỳ loại tiền nào để điều chỉnh tỷ giá thực tế theo lúc đổi tiền hoặc quẹt thẻ tín dụng.",
                     "Mỗi khi nhập khoản chi bằng ngoại tệ, ứng dụng tự động hiển thị số tiền quy đổi ra VND tương ứng."
                 ),
                 stepsEn = listOf(
                     "Go to 'Members & Settings' tab and scroll to 'Currency Exchange Rates'.",
-                    "Default rates for USD, EUR, JPY, KRW, THB, SGD, CNY are preloaded.",
+                    "Default rates for USD, EUR, JPY, KRW, THB, SGD, CNY, IDR are preloaded.",
                     "Tap 'Edit' beside any currency to adjust the rate according to your actual exchange receipt or credit card rate.",
                     "Whenever an expense is logged in foreign currency, VND converted equivalent is displayed."
                 ),

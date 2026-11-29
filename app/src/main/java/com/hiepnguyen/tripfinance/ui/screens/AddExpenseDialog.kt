@@ -224,7 +224,7 @@ fun AddExpenseDialog(
             exchangeRateText = "1.0"
         } else {
             val rate = exchangeRates.find { it.currencyCode.equals(selectedCurrency, ignoreCase = true) }?.rateToBase
-                ?: DefaultExchangeRates.getRate(selectedCurrency)
+                ?: DefaultExchangeRates.getDefaultRateForBase(selectedCurrency, baseCurrency)
             exchangeRateText = if (rate % 1.0 == 0.0) rate.toLong().toString() else rate.toString()
         }
     }

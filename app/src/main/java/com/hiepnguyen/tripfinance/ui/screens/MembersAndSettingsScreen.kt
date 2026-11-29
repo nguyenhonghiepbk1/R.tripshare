@@ -7,8 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -889,6 +891,7 @@ fun AddMemberDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExchangeRatesDialog(
     rates: List<ExchangeRateEntity>,
@@ -905,8 +908,9 @@ fun ExchangeRatesDialog(
         mutableStateOf(availableCurrencies.firstOrNull() ?: "USD")
     }
     val existingRate = rates.find { it.currencyCode == selectedCode }?.rateToBase
+        ?: com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getDefaultRateForBase(selectedCode, baseCurrency)
     var rateValueText by remember(selectedCode, baseCurrency) {
-        mutableStateOf(existingRate?.toString() ?: "1.0")
+        mutableStateOf(existingRate.toString())
     }
 
     val rateValidation = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate(rateValueText, selectedCode, baseCurrency)
@@ -937,7 +941,12 @@ fun ExchangeRatesDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = AppStrings.fixedRatesDescription(baseCurrency, lang),
                     fontSize = 12.sp,
@@ -963,17 +972,19 @@ fun ExchangeRatesDialog(
                         fontWeight = FontWeight.Bold
                     )
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
-                        for (c in availableCurrencies.take(6)) {
+                        for (c in availableCurrencies) {
                             FilterChip(
                                 selected = selectedCode == c,
                                 onClick = {
                                     selectedCode = c
                                     val r = rates.find { it.currencyCode == c }?.rateToBase
-                                    rateValueText = r?.toString() ?: "1.0"
+                                        ?: com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getDefaultRateForBase(c, baseCurrency)
+                                    rateValueText = r.toString()
                                 },
                                 label = { Text(c, fontSize = 11.sp) }
                             )

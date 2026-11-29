@@ -747,6 +747,55 @@ class ExampleUnitTest {
         assertTrue("Sheet1 should contain decimal value 10 for 1000 minor units USD", sheet1Xml.contains("""s="3"><v>10</v>"""))
         assertTrue("Sheet5 should contain decimal transfer value 5 for 500 minor units USD", sheet5Xml.contains("""s="3"><v>5</v>"""))
     }
+
+    @Test
+    fun `test Indonesian Rupiah IDR currency metadata rates validation formatting and equal split`() {
+        val idrInfo = com.hiepnguyen.tripfinance.domain.model.SupportedCurrencies.LIST.find { it.code == "IDR" }
+        assertNotNull("IDR must be present in SupportedCurrencies.LIST", idrInfo)
+        assertEquals("Rupiah Indonesia", idrInfo?.nameVi)
+        assertEquals("Indonesian Rupiah", idrInfo?.nameEn)
+        assertEquals("Rp", idrInfo?.symbol)
+
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.SupportedCurrencies.isZeroDecimalCurrency("IDR"))
+        assertEquals(0, com.hiepnguyen.tripfinance.domain.model.SupportedCurrencies.getDecimalPlaces("IDR"))
+        assertEquals(1L, com.hiepnguyen.tripfinance.domain.model.SupportedCurrencies.getMinorUnitScale("IDR"))
+        assertEquals("Rp", com.hiepnguyen.tripfinance.domain.model.SupportedCurrencies.getSymbol("IDR"))
+
+        assertEquals(1.6, com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getRate("IDR"), 0.0001)
+        assertEquals(1.6, com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getDefaultRateForBase("IDR", "VND"), 0.0001)
+
+        val vndTripRates = com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getDefaultRatesForBase("VND", "trip_vnd")
+        val idrToVnd = vndTripRates.find { it.currencyCode == "IDR" }
+        assertNotNull("VND trip default rates must include IDR", idrToVnd)
+        assertEquals(1.6, idrToVnd!!.rateToBase, 0.0001)
+
+        val idrTripRates = com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getDefaultRatesForBase("IDR", "trip_idr")
+        assertTrue("IDR trip default rates must exclude IDR itself", idrTripRates.none { it.currencyCode == "IDR" })
+        val usdToIdr = idrTripRates.find { it.currencyCode == "USD" }
+        assertNotNull("IDR trip default rates must include USD", usdToIdr)
+        assertTrue("1 USD in IDR should be > 10,000", usdToIdr!!.rateToBase > 10_000.0)
+
+        val validParsed = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150.000", "IDR")
+        assertTrue(validParsed is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
+        assertEquals(150_000.0, (validParsed as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.0001)
+
+        val invalidDecimal = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150.5", "IDR")
+        assertTrue(invalidDecimal is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+
+        assertEquals("Rp 150.000", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(150_000L, "IDR"))
+        assertEquals("Rp 150.001", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(150_000.6, "IDR"))
+
+        val splitRes = com.hiepnguyen.tripfinance.domain.engine.SplitCalculator.calculateEqualSplit(
+            100_000.0,
+            listOf("a", "b", "c"),
+            "IDR"
+        ).toMap()
+        assertEquals(100_000.0, splitRes.values.sum(), 0.0001)
+        assertTrue((splitRes.values.maxOrNull()!! - splitRes.values.minOrNull()!!) <= 1.000001)
+        splitRes.values.forEach { share ->
+            assertEquals("IDR share must be whole unit", 0.0, share % 1.0, 0.0001)
+        }
+    }
 }
 
 
