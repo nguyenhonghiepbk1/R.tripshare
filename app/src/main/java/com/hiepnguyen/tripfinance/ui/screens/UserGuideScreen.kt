@@ -160,16 +160,16 @@ fun UserGuideScreen(
                     "Bấm nút '+ Thêm Chi' (hoặc nút + nổi tròn tại tab Chi Tiêu).",
                     "Nhập tên khoản chi (VD: 'Ăn tối hải sản', 'Taxi ra sân bay') và chọn Danh mục phù hợp.",
                     "Chọn Người trả tiền: 'Trích từ Quỹ Đoàn' (nếu lấy từ quỹ chung) HOẶC chọn Tên thành viên đứng ra chi trả hộ.",
-                    "Nhập Số tiền và Loại tiền tệ (VND, USD, EUR, JPY...).",
-                    "Chọn Cách phân bổ chi phí: 'Chia đều cho tất cả', 'Chia đều cho người được chọn', hoặc 'Tùy chỉnh số tiền/suất' cho từng người cụ thể.",
+                    "Nhập Số tiền và Loại tiền tệ (VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD, IDR).",
+                    "Chọn Cách phân bổ chi phí: 'Chia đều cho tất cả', 'Chia đều cho người được chọn', 'Theo tỷ lệ %' hoặc 'Tùy chỉnh số tiền'. Khi chia đều, chênh lệch giữa các thành viên không quá 1 đơn vị (tiền tròn đồng) hoặc 0,01 (tiền 2 số thập phân).",
                     "Bấm 'Lưu Khoản Chi'. Hệ thống tự động ghi nhận và cập nhật lại số dư công nợ của mọi người!"
                 ),
                 stepsEn = listOf(
                     "Tap '+ Add Expense' (or the floating action button in Expenses tab).",
                     "Enter expense title (e.g. 'Team Dinner', 'Airport Taxi') and pick a category.",
                     "Choose Payer: 'Paid from Group Fund' OR select the specific member who paid on behalf.",
-                    "Enter Amount and Currency (VND, USD, EUR, JPY...).",
-                    "Choose Split Method: 'Equal to all', 'Selected participants', or 'Custom shares/amounts'.",
+                    "Enter Amount and Currency (VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD, IDR).",
+                    "Choose Split Method: 'Equal to all', 'Selected participants', 'By ratio %', or 'Custom amounts'. Equal splits guarantee members differ by at most 1 unit (zero-decimal currencies) or 0.01 (2-decimal currencies).",
                     "Tap 'Save Expense'. Balances update automatically in real time!"
                 ),
                 tipsVi = "Khi chọn 'Chia cho người được chọn', bạn có thể tích/bỏ tích tên ai tham gia bữa ăn/chuyến đi đó để chia công bằng tuyệt đối.",
@@ -186,14 +186,14 @@ fun UserGuideScreen(
                 stepsVi = listOf(
                     "Vào tab 'Quỹ đoàn' hoặc bấm 'Nộp Quỹ' tại Dashboard.",
                     "Bấm '+ Ghi nhận nộp quỹ' khi có thành viên chuyển tiền hoặc đưa tiền mặt cho thủ quỹ.",
-                    "Chọn Tên thành viên nộp, Số tiền nộp (VND/Ngoại tệ), phương thức và ghi chú.",
+                    "Chọn Tên đầy đủ của thành viên nộp (danh sách tự động xuống dòng để hiển thị đủ mọi thành viên trong đoàn đông người), nhập Số tiền nộp và ghi chú.",
                     "Màn hình Quỹ hiển thị rõ ràng: Tổng tiền đã thu, Tổng đã chi từ quỹ, và Số dư quỹ khả dụng còn lại.",
                     "Khi thêm chi tiêu, chỉ cần chọn người chi là 'Quỹ đoàn' thì tiền sẽ tự động trừ vào quỹ này."
                 ),
                 stepsEn = listOf(
                     "Go to 'Group Fund' tab or tap 'Add Fund' from Dashboard.",
                     "Tap '+ Record Contribution' when a member pays cash or transfers fund money to treasurer.",
-                    "Select member name, contribution amount (VND/Foreign), method, and notes.",
+                    "Select the contributor's full name (names wrap across multiple lines so every member in large groups is visible), enter contribution amount, and add a memo.",
                     "The Fund screen displays: Total Collected, Total Disbursed, and Current Available Balance.",
                     "When adding an expense, selecting 'Group Fund' automatically deducts from this pool."
                 ),
@@ -214,7 +214,7 @@ fun UserGuideScreen(
                     "Thuật toán Tối Ưu Hóa Giao Dịch tự động tính toán số lượt bù trừ ít nhất (Ví dụ 10 người chỉ cần 3-4 giao dịch bù trừ là xong nợ).",
                     "Chạm vào từng khoản bù trừ để xem chi tiết số tiền và nội dung thanh toán chuẩn đối soát.",
                     "Lưu ý quan trọng: Ứng dụng chỉ gợi ý phương án bù trừ tối ưu, không thực hiện giao dịch tài chính hoặc chuyển khoản ngân hàng.",
-                    "Sau khi các thành viên tự thỏa thuận và hoàn tất thanh toán bù trừ bên ngoài, bấm 'Chốt quyết toán đoàn' để lưu trữ lịch sử."
+                    "Bấm 'Chốt quyết toán / Khóa sổ' để cố định số liệu, sau đó đánh dấu ô 'Đã chuyển' trên từng gợi ý đã thanh toán. Dấu 'Đã chuyển' gắn với đúng số tiền gợi ý — nếu mở khóa sửa số liệu làm số tiền thay đổi, ứng dụng sẽ tự động đặt lại trạng thái chưa chuyển và cảnh báo rõ ràng."
                 ),
                 stepsEn = listOf(
                     "At the end of the trip, switch to 'Settlement' tab.",
@@ -222,30 +222,30 @@ fun UserGuideScreen(
                     "The Min-Transfers Algorithm condenses complex group debts into the minimal number of direct settlements.",
                     "Tap any settlement item to view amount and standardized memo details.",
                     "Important Note: The app only provides optimal settlement suggestions and does not execute financial transactions.",
-                    "Once members settle among themselves, tap 'Finalize Settlement' to archive the completed settlement cycle."
+                    "Tap 'Finalize Settlement' to lock the ledger first, then check 'Transferred' on each completed suggestion. Each checkmark is bound to the exact suggested amount—if reopening and editing changes the amount, it automatically resets to pending with a clear notice."
                 ),
-                tipsVi = "Ứng dụng chỉ gợi ý, không thực hiện giao dịch. Thuật toán bù trừ triệt tiêu các khoản lớn trước, giúp cả đoàn giải quyết công nợ nhanh gọn, minh bạch.",
-                tipsEn = "The app only provides suggestions and does not execute transactions. The algorithm eliminates major debts first, ensuring transparent and minimal settlements.",
+                tipsVi = "Ứng dụng chỉ gợi ý, không thực hiện giao dịch. Khóa sổ trước khi đánh dấu 'Đã chuyển' giúp đối soát minh bạch và tránh sai lệch số tiền.",
+                tipsEn = "The app only provides suggestions and does not execute transactions. Locking the ledger before marking 'Transferred' prevents amount mismatches.",
                 icon = Icons.Filled.AccountBalance
             ),
             GuideItem(
                 id = "currency_rates_guide",
                 category = GuideCategory.EXCHANGE_RATE,
-                titleVi = "7. Tỷ Giá Ngoại Tệ (USD, EUR, JPY, KRW...)",
-                titleEn = "7. Multi-Currency & Custom Exchange Rates",
-                summaryVi = "Hỗ trợ công tác nước ngoài thuận tiện, tự cập nhật và quy đổi tỷ giá.",
-                summaryEn = "Ideal for overseas business trips with custom exchange rates.",
+                titleVi = "7. Tỷ Giá Ngoại Tệ (11 loại tiền & Làm tròn chuẩn)",
+                titleEn = "7. Multi-Currency (11 Currencies) & Custom Exchange Rates",
+                summaryVi = "Hỗ trợ công tác nước ngoài thuận tiện, cài sẵn tỷ giá và chuẩn hóa làm tròn theo loại tiền.",
+                summaryEn = "Ideal for overseas trips with preloaded rates and currency-aware rounding.",
                 stepsVi = listOf(
                     "Vào tab 'Thành viên' (Settings), cuộn xuống phần 'Bảng Tỷ Giá Quy Đổi Ngoại Tệ'.",
-                    "Ứng dụng đã cài đặt sẵn tỷ giá tham khảo cho USD, EUR, JPY, KRW, THB, SGD, CNY, IDR...",
-                    "Bạn có thể nhấn nút 'Sửa' bên cạnh bất kỳ loại tiền nào để điều chỉnh tỷ giá thực tế theo lúc đổi tiền hoặc quẹt thẻ tín dụng.",
-                    "Mỗi khi nhập khoản chi bằng ngoại tệ, ứng dụng tự động hiển thị số tiền quy đổi ra VND tương ứng."
+                    "Ứng dụng hỗ trợ 11 loại tiền tệ với tỷ giá tham khảo cài sẵn: VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD và IDR (Rupiah Indonesia).",
+                    "Quy tắc làm tròn: VND, THB, JPY, CNY, KRW, IDR làm tròn đến đơn vị đồng; các đồng tiền khác (USD, EUR, SGD, GBP, AUD...) làm tròn đến 2 chữ số sau dấu phẩy.",
+                    "Bạn có thể nhấn nút 'Sửa' để chọn bất kỳ loại tiền nào và cập nhật tỷ giá thực tế theo biên lai đổi tiền hoặc thẻ tín dụng."
                 ),
                 stepsEn = listOf(
                     "Go to 'Members & Settings' tab and scroll to 'Currency Exchange Rates'.",
-                    "Default rates for USD, EUR, JPY, KRW, THB, SGD, CNY, IDR are preloaded.",
-                    "Tap 'Edit' beside any currency to adjust the rate according to your actual exchange receipt or credit card rate.",
-                    "Whenever an expense is logged in foreign currency, VND converted equivalent is displayed."
+                    "Supports 11 currencies with preloaded reference rates: VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD, and IDR (Indonesian Rupiah).",
+                    "Rounding rules: VND, THB, JPY, CNY, KRW, and IDR round to whole units; other currencies (USD, EUR, SGD, GBP, AUD...) round to 2 decimal places.",
+                    "Tap 'Edit' to pick any currency and adjust the rate according to your actual exchange receipt or credit card statement."
                 ),
                 tipsVi = "Bạn có thể gõ đè tỷ giá trực tiếp ngay trong bảng nhập chi tiêu nếu một giao dịch có tỷ giá riêng.",
                 tipsEn = "You can also override the exchange rate directly on individual expense entries.",

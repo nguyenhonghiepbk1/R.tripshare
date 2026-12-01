@@ -8,6 +8,16 @@
 
 ---
 
+## 📚 Chỉ Mục Bộ Tài Liệu Dự Án
+
+- **[Chỉ mục tài liệu tổng thể (`docs/INDEX.md`)](docs/INDEX.md)** — Bản đồ toàn bộ tài liệu và cấu trúc mã nguồn.
+- **[Hướng dẫn Tạo, Cài đặt & Biên dịch (`docs/BUILD_AND_SETUP_GUIDE.md`)](docs/BUILD_AND_SETUP_GUIDE.md)** — Môi trường, cấu hình Gradle/KSP, lệnh build Debug/Release/AAB và chạy test.
+- **[Hướng dẫn Kiến trúc & Bảo trì (`docs/ARCHITECTURE_AND_MAINTENANCE_GUIDE.md`)](docs/ARCHITECTURE_AND_MAINTENANCE_GUIDE.md)** — MVVM, Room v8 + SQLCipher, trigger khóa sổ, tiền tệ/thuật toán chia tiền, báo cáo & sao lưu.
+- **[Hướng dẫn Cập nhật & Phát hành (`docs/UPDATE_AND_RELEASE_GUIDE.md`)](docs/UPDATE_AND_RELEASE_GUIDE.md)** — Quy trình thêm tiền tệ, nâng cấp Room Migration an toàn, cập nhật song ngữ và phát hành Google Play.
+- **Tài liệu bảo mật & phát hành:** [`SECURITY.md`](SECURITY.md) · [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [`STORE_LISTING.md`](STORE_LISTING.md) · [`distribution/`](distribution/)
+
+---
+
 ## 🌟 Chức Năng Cốt Lõi
 
 1. **Ghi Nhận Thu - Chi & Quản Lý Quỹ Đoàn:**
