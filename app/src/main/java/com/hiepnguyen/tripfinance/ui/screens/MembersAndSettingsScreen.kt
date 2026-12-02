@@ -910,7 +910,7 @@ fun ExchangeRatesDialog(
     val existingRate = rates.find { it.currencyCode == selectedCode }?.rateToBase
         ?: com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getDefaultRateForBase(selectedCode, baseCurrency)
     var rateValueText by remember(selectedCode, baseCurrency) {
-        mutableStateOf(existingRate.toString())
+        mutableStateOf(com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatEditableDecimal(existingRate))
     }
 
     val rateValidation = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate(rateValueText, selectedCode, baseCurrency)
@@ -960,7 +960,12 @@ fun ExchangeRatesDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("1 ${r.currencyCode}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("= ${r.rateToBase} $baseCurrency", fontSize = 14.sp, color = EmeraldPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "= ${com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatRate(r.rateToBase)} $baseCurrency",
+                            fontSize = 14.sp,
+                            color = EmeraldPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
 
@@ -984,7 +989,7 @@ fun ExchangeRatesDialog(
                                     selectedCode = c
                                     val r = rates.find { it.currencyCode == c }?.rateToBase
                                         ?: com.hiepnguyen.tripfinance.domain.model.DefaultExchangeRates.getDefaultRateForBase(c, baseCurrency)
-                                    rateValueText = r.toString()
+                                    rateValueText = com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatEditableDecimal(r)
                                 },
                                 label = { Text(c, fontSize = 11.sp) }
                             )
@@ -1015,7 +1020,7 @@ fun ExchangeRatesDialog(
                             unfocusedLabelColor = Color(0xFFDC2626),
                             cursorColor = Color(0xFFDC2626)
                         ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
                             focusManager.clearFocus()
                             keyboardController?.hide()
@@ -1410,8 +1415,8 @@ fun AppStrings.exchangeRatesManagementTitle(lang: AppLanguage) =
     if (lang == AppLanguage.VI) "Quản Lý Tỷ Giá Ngoại Tệ" else "Exchange Rates Management"
 
 fun AppStrings.fixedRatesDescription(baseCurrency: String, lang: AppLanguage) =
-    if (lang == AppLanguage.VI) "Tỷ giá quy đổi cố định theo đoàn (Gốc: $baseCurrency):"
-    else "Trip fixed exchange rates (Base: $baseCurrency):"
+    if (lang == AppLanguage.VI) "Tỷ giá mặc định chỉ mang tính tham khảo; vui lòng tự cập nhật theo thực tế chuyến đi (Gốc: $baseCurrency):"
+    else "Default exchange rates are for reference only; please update to match your actual trip rates (Base: $baseCurrency):"
 
 fun AppStrings.updateNewRateLabel(lang: AppLanguage) =
     if (lang == AppLanguage.VI) "Cập nhật tỷ giá mới:" else "Update exchange rate:"

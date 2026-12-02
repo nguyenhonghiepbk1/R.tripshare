@@ -1493,8 +1493,10 @@ fun AppStrings.vmTripLockedCannotUpdateRate(title: String, lang: AppLanguage) =
 fun AppStrings.vmAdminOrTreasurerOnlyRate(lang: AppLanguage) =
     if (lang == AppLanguage.VI) "Chỉ Trưởng đoàn hoặc Thủ quỹ mới có quyền cập nhật tỷ giá!" else "Only Leader or Treasurer can update exchange rates!"
 
-fun AppStrings.vmUpdateRateSuccess(code: String, rate: Double, lang: AppLanguage, baseCurrency: String = "VND") =
-    if (lang == AppLanguage.VI) "Đã cập nhật tỷ giá 1 $code = $rate $baseCurrency" else "Updated rate: 1 $code = $rate $baseCurrency"
+fun AppStrings.vmUpdateRateSuccess(code: String, rate: Double, lang: AppLanguage, baseCurrency: String = "VND"): String {
+    val formattedRate = NumberFormatUtils.formatRate(rate)
+    return if (lang == AppLanguage.VI) "Đã cập nhật tỷ giá 1 $code = $formattedRate $baseCurrency" else "Updated rate: 1 $code = $formattedRate $baseCurrency"
+}
 
 fun AppStrings.vmUpdateRateError(err: String?, lang: AppLanguage) =
     if (lang == AppLanguage.VI) "Lỗi cập nhật tỷ giá: ${err ?: ""}" else "Failed to update exchange rate: ${err ?: ""}"

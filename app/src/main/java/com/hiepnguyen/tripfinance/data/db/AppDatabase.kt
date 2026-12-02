@@ -386,6 +386,101 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private fun safeScaleMinorUnits(value: Long, scale: Long): Long {
+            if (scale == 1L || value == 0L) return value
+            return try {
+                Math.multiplyExact(value, scale)
+            } catch (_: ArithmeticException) {
+                if (value < 0L) Long.MIN_VALUE else com.hiepnguyen.tripfinance.domain.model.FinancialLimits.MAX_MINOR_TRANSACTION_AMOUNT
+            }
+        }
+
+        private fun scaleJsonNumericField(obj: org.json.JSONObject, key: String, scale: Long): Boolean {
+            if (!obj.has(key) || obj.isNull(key)) return false
+            val rawVal = obj.opt(key)
+            val scaled = when (rawVal) {
+                is Long -> safeScaleMinorUnits(rawVal, scale)
+                is Int -> safeScaleMinorUnits(rawVal.toLong(), scale)
+                is Short -> safeScaleMinorUnits(rawVal.toLong(), scale)
+                is Byte -> safeScaleMinorUnits(rawVal.toLong(), scale)
+                is Double, is Float -> kotlin.math.round(rawVal.toDouble() * scale.toDouble()).toLong()
+                else -> return false
+            }
+            obj.put(key, scaled)
+            return true
+        }
+
+        /**
+         * Nhân hệ số (mặc định x100) cho toàn bộ trường số tiền bên trong settlementJson
+         * của các đoàn tiền gốc 2 chữ số thập phân khi nâng cấp từ schema < 8 lên v8,
+         * giữ nguyên tuyệt đối các trường phi tiền tệ (version, settledAt, memberCount,
+         * expenseCount, isBalanced, isCompleted, chuỗi tên/ID, completedAmount = null...).
+         */
+        fun scaleSettlementSnapshotJson(settlementJson: String, scale: Long = 100L): String {
+            if (scale == 1L || settlementJson.isBlank()) return settlementJson
+            return try {
+                val root = org.json.JSONObject(settlementJson)
+                var modified = false
+
+                val summaryObj = root.optJSONObject("summary")
+                if (summaryObj != null) {
+                    val summaryMoneyKeys = listOf(
+                        "totalExpenses",
+                        "personalPaidExpenses",
+                        "fundPaidExpenses",
+                        "totalFundCollected",
+                        "totalFundSpent",
+                        "remainingFund",
+                        "balanceDiscrepancy"
+                    )
+                    for (key in summaryMoneyKeys) {
+                        if (scaleJsonNumericField(summaryObj, key, scale)) {
+                            modified = true
+                        }
+                    }
+                }
+
+                val membersArr = root.optJSONArray("members")
+                if (membersArr != null) {
+                    val memberMoneyKeys = listOf(
+                        "totalPaid",
+                        "outOfPocketPaid",
+                        "fundContributed",
+                        "totalOwed",
+                        "balance"
+                    )
+                    for (i in 0 until membersArr.length()) {
+                        val memberObj = membersArr.optJSONObject(i) ?: continue
+                        for (key in memberMoneyKeys) {
+                            if (scaleJsonNumericField(memberObj, key, scale)) {
+                                modified = true
+                            }
+                        }
+                    }
+                }
+
+                val transfersArr = root.optJSONArray("transfers")
+                if (transfersArr != null) {
+                    val transferMoneyKeys = listOf(
+                        "amount",
+                        "completedAmount"
+                    )
+                    for (i in 0 until transfersArr.length()) {
+                        val transferObj = transfersArr.optJSONObject(i) ?: continue
+                        for (key in transferMoneyKeys) {
+                            if (scaleJsonNumericField(transferObj, key, scale)) {
+                                modified = true
+                            }
+                        }
+                    }
+                }
+
+                if (modified) root.toString(2) else settlementJson
+            } catch (_: Exception) {
+                settlementJson
+            }
+        }
+
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Tạm gỡ trigger chặn sửa khi đoàn đã khóa sổ để nâng cấp đơn vị tiền tệ (x100 minor units cho tiền tệ 2 chữ số thập phân)
@@ -406,6 +501,25 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("UPDATE `settlement_transfers` SET `amount` = `amount` * 100 WHERE $twoDecimalTripCondition")
                 db.execSQL("UPDATE `settlement_transfers` SET `completedAmount` = `completedAmount` * 100 WHERE `completedAmount` IS NOT NULL AND $twoDecimalTripCondition")
                 db.execSQL("UPDATE `settlement_snapshots` SET `totalExpenses` = `totalExpenses` * 100, `totalFundCollected` = `totalFundCollected` * 100, `totalFundSpent` = `totalFundSpent` * 100, `remainingFund` = `remainingFund` * 100 WHERE $twoDecimalTripCondition")
+
+                // Cập nhật các trường tiền tệ bên trong settlementJson cho các đoàn tiền gốc 2 chữ số thập phân
+                val snapshotJsonUpdates = mutableListOf<Pair<String, String>>()
+                db.query("SELECT `id`, `settlementJson` FROM `settlement_snapshots` WHERE $twoDecimalTripCondition").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val snapshotId = cursor.getString(0)
+                        val rawJson = cursor.getString(1) ?: ""
+                        val scaledJson = scaleSettlementSnapshotJson(rawJson, 100L)
+                        if (scaledJson != rawJson) {
+                            snapshotJsonUpdates.add(snapshotId to scaledJson)
+                        }
+                    }
+                }
+                for ((snapshotId, scaledJson) in snapshotJsonUpdates) {
+                    db.execSQL(
+                        "UPDATE `settlement_snapshots` SET `settlementJson` = ? WHERE `id` = ?",
+                        arrayOf<Any>(scaledJson, snapshotId)
+                    )
+                }
 
                 // Khôi phục đầy đủ toàn bộ ràng buộc & trigger khóa sổ
                 createDatabaseCheckConstraints(db)

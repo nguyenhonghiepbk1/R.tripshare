@@ -24,7 +24,7 @@ Tài liệu này đóng vai trò là **chỉ mục trung tâm (Master Index)** c
 | **Quyền riêng tư (Web)** | Trang web Chính sách quyền riêng tư | [`../distribution/privacy_policy.html`](../distribution/privacy_policy.html) | Bản HTML song ngữ sẵn sàng xuất bản lên URL công khai cho Google Play Console. |
 | **Google Play** | Bộ thông tin niêm yết cửa hàng | [`../STORE_LISTING.md`](../STORE_LISTING.md) | Tên ứng dụng, mô tả ngắn/đầy đủ, thiết lập danh mục và khai báo Data Safety cho Play Console. |
 | **Tài nguyên phát hành** | Mô tả cửa hàng (`vi-VN`) | [`../distribution/store_listing/`](../distribution/store_listing/) | Các tệp văn bản thuần `title-vi-VN.txt`, `short-description-vi-VN.txt`, `full-description-vi-VN.txt`. |
-| **Ghi chú phát hành** | Release Notes (`vi-VN`, `en-US`) | [`../distribution/whatsnew/`](../distribution/whatsnew/) | Ghi chú cập nhật ngắn (< 500 ký tự) cho từng phiên bản trên Google Play. |
+| **Ghi chú phát hành** | Release Notes (`vi-VN`) | [`../distribution/whatsnew/whatsnew-vi-VN`](../distribution/whatsnew/whatsnew-vi-VN) | Ghi chú cập nhật ngắn (≤ 500 ký tự) cho phiên bản trên Google Play (`vi-VN` là ngôn ngữ niêm yết duy nhất). |
 | **Đồ họa cửa hàng** | Mẫu Feature Graphic 1024×500 | [`../distribution/feature_graphic.html`](../distribution/feature_graphic.html) | Công cụ HTML xuất ảnh PNG 1024×500 px cho Google Play. |
 | **Cẩm nang trong app** | Màn hình Hướng dẫn sử dụng | [`../app/src/main/java/com/hiepnguyen/tripfinance/ui/screens/UserGuideScreen.kt`](../app/src/main/java/com/hiepnguyen/tripfinance/ui/screens/UserGuideScreen.kt) | Cẩm nang hướng dẫn người dùng cuối song ngữ VI/EN tích hợp trực tiếp trong ứng dụng. |
 
@@ -81,6 +81,7 @@ Tài liệu này đóng vai trò là **chỉ mục trung tâm (Master Index)** c
 │       └── test/java/com/hiepnguyen/tripfinance/
 │           ├── ExampleUnitTest.kt        # Kiểm thử đơn vị JVM: chia tiền, làm tròn, IDR, báo cáo XLSX
 │           ├── ExampleRobolectricTest.kt # Kiểm thử tích hợp Room Migration (1->8), Trigger khóa sổ, Backup/Restore
+│           ├── data/db/AppDatabaseMigration7To8Test.kt # Kiểm thử di trú 7->8 (USD khóa sổ, settlementJson, trigger, FK, VND)
 │           ├── domain/export/XlsxWriterTest.kt
 │           └── ui/
 │               ├── ComposeScreenshotUiTest.kt
@@ -88,7 +89,10 @@ Tài liệu này đóng vai trò là **chỉ mục trung tâm (Master Index)** c
 │               └── LanguageSwitchingIntegrationTest.kt
 ├── docs/                                 # Bộ tài liệu kỹ thuật: Chỉ mục, Tạo/Build, Kiến trúc/Bảo trì, Cập nhật/Phát hành
 ├── distribution/                         # Tài nguyên phát hành Play Store (HTML privacy, store_listing, whatsnew, graphic)
-├── gradle/libs.versions.toml             # Quản lý tập trung phiên bản thư viện & plugin (Version Catalog)
+├── gradle/
+│   ├── libs.versions.toml                # Quản lý tập trung phiên bản thư viện & plugin (Version Catalog)
+│   └── wrapper/                          # gradle-wrapper.jar & gradle-wrapper.properties (Gradle 9.3.1)
+├── gradlew / gradlew.bat                 # Gradle Wrapper thực thi trên Linux/macOS và Windows
 ├── gradle.properties                     # Cấu hình bộ nhớ JVM, Configuration Cache, in-process Kotlin compiler
 └── settings.gradle.kts                   # Tên dự án gốc & cấu hình kho thư viện
 ```

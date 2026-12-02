@@ -21,13 +21,13 @@ CÁC TÍNH NĂNG CHÍNH:
 
 4. HỖ TRỢ ĐA TIỀN TỆ & TỶ GIÁ TÙY CHỈNH
 • Hỗ trợ 11 loại tiền tệ phổ biến: VND, USD, EUR, JPY, KRW, SGD, THB, CNY, GBP, AUD và Rupiah Indonesia (IDR).
-• Chuẩn hóa làm tròn: VND, THB, JPY, CNY, KRW, IDR làm tròn đến đơn vị đồng; các ngoại tệ khác làm tròn 2 chữ số sau dấu phẩy.
-• Cài đặt sẵn tỷ giá quy đổi tham khảo và cho phép tùy chỉnh tỷ giá linh hoạt cho từng chuyến đi.
+• Chuẩn hóa làm tròn & định dạng số kiểu Pháp (chỉ dùng dấu phẩy cho phần thập phân, khoảng trắng cho hàng nghìn): VND, THB, JPY, CNY, KRW, IDR làm tròn đến đơn vị đồng; các ngoại tệ khác làm tròn 2 chữ số sau dấu phẩy.
+• Cài đặt sẵn tỷ giá quy đổi mặc định chỉ mang tính tham khảo; người dùng nên tự cập nhật tỷ giá thực tế cho từng chuyến đi.
 
 5. BẢO VỆ DỮ LIỆU CỤC BỘ & 100% NGOẠI TUYẾN
-• Hoàn toàn không cần kết nối Internet: Ứng dụng không yêu cầu quyền INTERNET trong hệ thống, hoạt động bình thường trên máy bay hoặc vùng không có sóng di động.
+• Hoàn toàn không cần kết nối Internet: Ứng dụng không khai báo quyền INTERNET trong hệ thống, hoạt động bình thường trên máy bay hoặc vùng không có sóng di động.
 • Cơ sở dữ liệu SQLite được mã hóa cục bộ bằng SQLCipher (AES-256) kết hợp quản lý khóa Android KeyStore.
-• Tính năng xuất/nhập sao lưu định dạng JSON tương thích ngược với các bản sao lưu cũ, tùy chọn mã hóa mật khẩu (AES-GCM và PBKDF2 600.000 vòng lặp).
+• Tính năng xuất/nhập sao lưu định dạng JSON tương thích ngược với các bản sao lưu cũ, tùy chọn mã hóa mật khẩu (AES-GCM và PBKDF2 600 000 vòng lặp).
 
 6. XUẤT BÁO CÁO TÀI CHÍNH & SONG NGỮ VIỆT - ANH
 • Bảng tính Microsoft Excel (.xlsx) đa sheet chuẩn OpenXML (Tổng quan, Chi tiêu, Theo thành viên, Quỹ chung, Gợi ý chuyển khoản) tích hợp cơ chế chống tiêm công thức.

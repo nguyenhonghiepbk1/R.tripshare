@@ -22,8 +22,8 @@
 
 1. **Ghi Nhận Thu - Chi & Quản Lý Quỹ Đoàn:**
    - Ghi nhận chi tiết từng khoản chi tiêu: thời gian, danh mục, người thanh toán, số tiền và ghi chú.
-   - Hỗ trợ đa tiền tệ đầy đủ **11 loại tiền** (`VND`, `USD`, `EUR`, `JPY`, `KRW`, `SGD`, `THB`, `CNY`, `GBP`, `AUD`, `IDR - Rupiah Indonesia`) với tỷ giá quy đổi tham chiếu và khả năng tùy chỉnh tỷ giá linh hoạt cho mọi loại tiền.
-   - Chuẩn hóa làm tròn theo loại tiền tệ: `VND`, `THB`, `JPY`, `CNY`, `KRW`, `IDR` làm tròn đến đơn vị đồng (0 chữ số thập phân); các đồng tiền khác (`USD`, `EUR`, `SGD`, `GBP`, `AUD`...) làm tròn đến 2 chữ số sau dấu phẩy.
+   - Hỗ trợ đa tiền tệ đầy đủ **11 loại tiền** (`VND`, `USD`, `EUR`, `JPY`, `KRW`, `SGD`, `THB`, `CNY`, `GBP`, `AUD`, `IDR - Rupiah Indonesia`) với tỷ giá quy đổi mặc định chỉ mang tính tham khảo (người dùng nên tự cập nhật theo thực tế chuyến đi).
+   - Chuẩn hóa làm tròn & định dạng số theo kiểu Pháp (chỉ dùng dấu phẩy `,` cho phần thập phân, khoảng trắng cho hàng nghìn): `VND`, `THB`, `JPY`, `CNY`, `KRW`, `IDR` làm tròn đến đơn vị đồng (0 chữ số thập phân); các đồng tiền khác (`USD`, `EUR`, `SGD`, `GBP`, `AUD`...) làm tròn đến 2 chữ số sau dấu phẩy.
    - Quản lý quỹ chung (Group Fund): theo dõi các đợt nộp quỹ, chi tiêu trực tiếp từ quỹ hoặc thành viên chi hộ; danh sách chọn thành viên nộp quỹ hiển thị đầy đủ họ tên và tự động xuống dòng, hỗ trợ mượt mà các đoàn đông người.
 
 2. **Phân Bổ Chi Phí Linh Hoạt & Chính Xác:**
@@ -43,7 +43,7 @@
    - Xuất báo cáo bảng tính Microsoft Excel (`.xlsx`) đa sheet chuẩn OpenXML (Tổng quan, Chi tiêu, Theo thành viên, Quỹ chung, Gợi ý chuyển khoản) hỗ trợ chính xác số thập phân ngoại tệ và tích hợp cơ chế phòng chống tiêm công thức (Formula Injection Protection).
    - Xuất báo cáo tài liệu PDF khổ A4 trình bày trang trọng, có phân trang và bảng biểu thu chi chi tiết.
    - Xuất tệp văn bản tóm tắt nhanh để sao chép qua ứng dụng nhắn tin.
-   - Sao lưu và khôi phục dữ liệu định dạng JSON (schema `v8`, tương thích ngược với các bản sao lưu cũ), hỗ trợ tùy chọn mã hóa mật khẩu bằng thuật toán AES-GCM kết hợp hàm dẫn xuất khóa PBKDF2 (600.000 vòng lặp) theo khuyến nghị bảo mật.
+   - Sao lưu và khôi phục dữ liệu định dạng JSON (schema `v8`, tương thích ngược với các bản sao lưu cũ), hỗ trợ tùy chọn mã hóa mật khẩu bằng thuật toán AES-GCM kết hợp hàm dẫn xuất khóa PBKDF2 (600 000 vòng lặp) theo khuyến nghị bảo mật.
 
 5. **Phân Tích Chi Tiêu Cục Bộ (`LocalSpendingAdvisor`):**
    - Phân tích cơ cấu danh mục chi tiêu và trạng thái quỹ đoàn bằng thuật toán nội bộ chạy 100% trên thiết bị, không cần mạng internet.
@@ -71,30 +71,30 @@
 
 ## 🚀 Hướng Dẫn Biên Dịch (Build & Run)
 
-Dự án sử dụng Gradle:
+Dự án đi kèm sẵn **Gradle Wrapper** (`gradlew`, `gradlew.bat`, `gradle/wrapper/`):
 
 ### 1. Biên dịch bản Debug (APK)
 ```bash
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 Tệp APK debug được tạo tại:
 `app/build/outputs/apk/debug/app-debug.apk`
 
 ### 2. Chạy toàn bộ Unit Tests & Robolectric Tests
 ```bash
-gradle :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest
 ```
 
 ### 3. Biên dịch bản Release (APK)
 ```bash
-gradle :app:assembleRelease
+./gradlew :app:assembleRelease
 ```
 Tệp APK release được tạo tại:
 `app/build/outputs/apk/release/app-release.apk`
 
 ### 4. Biên dịch Android App Bundle (AAB) cho Google Play Store
 ```bash
-gradle :app:bundleRelease
+./gradlew :app:bundleRelease
 ```
 Tệp AAB phát hành được tạo tại:
 `app/build/outputs/bundle/release/app-release.aab`

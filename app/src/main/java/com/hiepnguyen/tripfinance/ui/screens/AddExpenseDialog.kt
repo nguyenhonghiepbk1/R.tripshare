@@ -113,13 +113,15 @@ fun AddExpenseDialog(
                 if (SupportedCurrencies.isZeroDecimalCurrency(exp.currency) || rounded % 1.0 == 0.0) {
                     rounded.toLong().toString()
                 } else {
-                    BigDecimal.valueOf(rounded).stripTrailingZeros().toPlainString()
+                    NumberFormatUtils.formatEditableDecimal(rounded)
                 }
             } ?: ""
         )
     }
     var selectedCurrency by remember { mutableStateOf(initialExpense?.currency ?: baseCurrency) }
-    var exchangeRateText by remember { mutableStateOf(initialExpense?.exchangeRate?.toString() ?: "1.0") }
+    var exchangeRateText by remember {
+        mutableStateOf(initialExpense?.exchangeRate?.let { NumberFormatUtils.formatEditableDecimal(it) } ?: "1")
+    }
 
     // Date & Time (Thời gian chi)
     val context = LocalContext.current
@@ -180,7 +182,7 @@ fun AddExpenseDialog(
         }
     }
 
-    // Ratio percentages state (Khởi tạo mặc định đảm bảo tổng đúng 100.0%, không bị 99.9% cho 3 người)
+    // Ratio percentages state (Khởi tạo mặc định đảm bảo tổng đúng 100,0%, không bị 99,9% cho 3 người)
     val memberRatios = remember(members) {
         mutableStateMapOf<String, String>().apply {
             val activeMembers = members.filter { it.isActive }
@@ -190,25 +192,22 @@ fun AddExpenseDialog(
             activeMembers.forEachIndexed { index, m ->
                 val ratioTenths = baseInt + (if (index < remainderInt) 1 else 0)
                 val ratioDouble = ratioTenths / 10.0
-                put(m.id, String.format(Locale.US, "%.1f", ratioDouble))
+                put(m.id, NumberFormatUtils.formatFixedDecimal(ratioDouble, 1))
             }
-            members.filter { !it.isActive }.forEach { put(it.id, "0.0") }
+            members.filter { !it.isActive }.forEach { put(it.id, "0,0") }
         }
     }
 
     // Custom amounts state
     val memberCustomAmounts = remember(members, initialSplits, baseCurrency) {
         mutableStateMapOf<String, String>().apply {
-            val isZeroDec = SupportedCurrencies.isZeroDecimalCurrency(baseCurrency)
             if (initialSplits.isNotEmpty()) {
                 members.forEach { m ->
                     val sp = initialSplits.find { it.memberId == m.id }
                     val formatted = if (sp == null || sp.amount == 0L) {
                         "0"
-                    } else if (isZeroDec) {
-                        sp.amount.toString()
                     } else {
-                        BigDecimal.valueOf(sp.amount, 2).stripTrailingZeros().toPlainString()
+                        NumberFormatUtils.formatEditableMinorAmount(sp.amount, baseCurrency)
                     }
                     put(m.id, formatted)
                 }
@@ -221,11 +220,11 @@ fun AddExpenseDialog(
     // Update exchange rate when currency changes
     LaunchedEffect(selectedCurrency, baseCurrency) {
         if (selectedCurrency.equals(baseCurrency, ignoreCase = true)) {
-            exchangeRateText = "1.0"
+            exchangeRateText = "1"
         } else {
             val rate = exchangeRates.find { it.currencyCode.equals(selectedCurrency, ignoreCase = true) }?.rateToBase
                 ?: DefaultExchangeRates.getDefaultRateForBase(selectedCurrency, baseCurrency)
-            exchangeRateText = if (rate % 1.0 == 0.0) rate.toLong().toString() else rate.toString()
+            exchangeRateText = NumberFormatUtils.formatEditableDecimal(rate)
         }
     }
 
@@ -264,7 +263,7 @@ fun AddExpenseDialog(
                 }
                 "RATIO" -> {
                     val ratioPairs = members.map { m ->
-                        val ratio = memberRatios[m.id]?.toDoubleOrNull() ?: 0.0
+                        val ratio = FinancialInputValidator.parseNonNegativeDecimal(memberRatios[m.id].orEmpty()) ?: 0.0
                         m.id to ratio
                     }
                     val (splits, _) = SplitCalculator.calculateRatioSplit(convertedTotalVnd, ratioPairs, selectedPayerMemberId)
@@ -273,7 +272,7 @@ fun AddExpenseDialog(
                 "CUSTOM_AMOUNT" -> {
                     members.map { m ->
                         val raw = memberCustomAmounts[m.id]?.trim().orEmpty()
-                        val amt = if (raw.isEmpty() || raw == "0" || raw == "0.0" || raw == "0.00") {
+                        val amt = if (raw.isEmpty() || raw == "0" || raw == "0,0" || raw == "0,00") {
                             0L
                         } else {
                             when (val parsed = FinancialInputValidator.parseAmount(raw, baseCurrency)) {
@@ -290,7 +289,7 @@ fun AddExpenseDialog(
     }
 
     val totalRatio = remember(members, memberRatios.toMap()) {
-        members.sumOf { memberRatios[it.id]?.toDoubleOrNull() ?: 0.0 }
+        members.sumOf { FinancialInputValidator.parseNonNegativeDecimal(memberRatios[it.id].orEmpty()) ?: 0.0 }
     }
     val isRatioValid = remember(totalRatio) {
         abs(totalRatio - 100.0) <= 0.01
@@ -444,9 +443,8 @@ fun AddExpenseDialog(
                             OutlinedTextField(
                                 value = amountText,
                                 onValueChange = { input ->
-                                    val trimmed = input.trim()
-                                    if (trimmed.all { it.isDigit() || it == '.' || it == ',' || it == ' ' }) {
-                                        amountText = trimmed
+                                    if (input.all { it.isDigit() || it == '.' || it == ',' || it == ' ' || it == '\u00A0' || it == '\u202F' }) {
+                                        amountText = input
                                     }
                                 },
                                 isError = amountText.isNotEmpty() && !isAmountValid,
@@ -456,9 +454,9 @@ fun AddExpenseDialog(
                                     }
                                 },
                                 label = { Text(AppStrings.amountFieldLabel(lang)) },
-                                placeholder = { Text(if (isZeroDecimal) "0" else "0.00") },
+                                placeholder = { Text(if (isZeroDecimal) "0" else "0,00") },
                                 keyboardOptions = KeyboardOptions(
-                                    keyboardType = if (isZeroDecimal) KeyboardType.Number else KeyboardType.Decimal,
+                                    keyboardType = KeyboardType.Number,
                                     imeAction = ImeAction.Next
                                 ),
                                 modifier = Modifier
@@ -534,7 +532,7 @@ fun AddExpenseDialog(
                                         amountText = if (SupportedCurrencies.isZeroDecimalCurrency(selectedCurrency) || updated % 1.0 == 0.0) {
                                             updated.toLong().toString()
                                         } else {
-                                            BigDecimal.valueOf(updated).stripTrailingZeros().toPlainString()
+                                            NumberFormatUtils.formatEditableDecimal(updated)
                                         }
                                     },
                                     label = { Text(label, fontSize = 11.sp) }
@@ -587,7 +585,7 @@ fun AddExpenseDialog(
                                             cursorColor = Color(0xFFDC2626)
                                         ),
                                         keyboardOptions = KeyboardOptions(
-                                            keyboardType = KeyboardType.Decimal,
+                                            keyboardType = KeyboardType.Number,
                                             imeAction = ImeAction.Next
                                         ),
                                         modifier = Modifier.fillMaxWidth()
@@ -1086,9 +1084,9 @@ fun AddExpenseDialog(
                                                 val remainderInt = 1000 % count
                                                 activeMembers.forEachIndexed { index, m ->
                                                     val ratioTenths = baseInt + (if (index < remainderInt) 1 else 0)
-                                                    memberRatios[m.id] = String.format(Locale.US, "%.1f", ratioTenths / 10.0)
+                                                    memberRatios[m.id] = NumberFormatUtils.formatFixedDecimal(ratioTenths / 10.0, 1)
                                                 }
-                                                members.filter { !it.isActive }.forEach { memberRatios[it.id] = "0.0" }
+                                                members.filter { !it.isActive }.forEach { memberRatios[it.id] = "0,0" }
                                             },
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                             modifier = Modifier.height(30.dp)
@@ -1098,12 +1096,14 @@ fun AddExpenseDialog(
 
                                         Button(
                                             onClick = {
-                                                // Tự động bù chênh lệch vào người trả tiền hoặc thành viên đầu tiên để tổng chuẩn xác 100.0%
+                                                // Tự động bù chênh lệch vào người trả tiền hoặc thành viên đầu tiên để tổng chuẩn xác 100,0%
                                                 val targetMemberId = if (selectedPayerMemberId.isNotBlank()) selectedPayerMemberId else members.firstOrNull { it.isActive }?.id ?: members.firstOrNull()?.id
                                                 if (targetMemberId != null) {
-                                                    val otherSum = members.filter { it.id != targetMemberId }.sumOf { memberRatios[it.id]?.toDoubleOrNull() ?: 0.0 }
+                                                    val otherSum = members.filter { it.id != targetMemberId }.sumOf {
+                                                        FinancialInputValidator.parseNonNegativeDecimal(memberRatios[it.id].orEmpty()) ?: 0.0
+                                                    }
                                                     val balanced = (100.0 - otherSum).coerceAtLeast(0.0)
-                                                    memberRatios[targetMemberId] = String.format(Locale.US, "%.1f", balanced)
+                                                    memberRatios[targetMemberId] = NumberFormatUtils.formatFixedDecimal(balanced, 1)
                                                 }
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = IndigoSecondary),
@@ -1128,7 +1128,7 @@ fun AddExpenseDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = if (isRatioValid) AppStrings.totalRatioValidExact(lang) else AppStrings.totalRatioMustBe100(String.format(Locale.US, "%.1f", totalRatio), lang),
+                                            text = if (isRatioValid) AppStrings.totalRatioValidExact(lang) else AppStrings.totalRatioMustBe100(NumberFormatUtils.formatFixedDecimal(totalRatio, 1), lang),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isRatioValid) Color(0xFF15803D) else Color(0xFFB91C1C)
@@ -1136,7 +1136,7 @@ fun AddExpenseDialog(
                                         if (!isRatioValid) {
                                             val diffPercent = 100.0 - totalRatio
                                             Text(
-                                                text = if (diffPercent > 0) AppStrings.ratioShortage(String.format(Locale.US, "%.1f", diffPercent), lang) else AppStrings.ratioSurplus(String.format(Locale.US, "%.1f", -diffPercent), lang),
+                                                text = if (diffPercent > 0) AppStrings.ratioShortage(NumberFormatUtils.formatFixedDecimal(diffPercent, 1), lang) else AppStrings.ratioSurplus(NumberFormatUtils.formatFixedDecimal(-diffPercent, 1), lang),
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color(0xFFB91C1C)
@@ -1182,15 +1182,15 @@ fun AddExpenseDialog(
                                             value = memberCustomAmounts[m.id] ?: "0",
                                             onValueChange = { input ->
                                                 val allowed = if (isZeroDecCustom) {
-                                                    input.all { c -> c.isDigit() }
+                                                    input.all { c -> c.isDigit() || c == ' ' || c == '\u00A0' || c == '\u202F' }
                                                 } else {
-                                                    input.all { c -> c.isDigit() || c == '.' || c == ',' }
+                                                    input.all { c -> c.isDigit() || c == ',' || c == ' ' || c == '\u00A0' || c == '\u202F' }
                                                 }
                                                 if (allowed) memberCustomAmounts[m.id] = input
                                             },
-                                            placeholder = { Text(if (isZeroDecCustom) "0" else "0.00") },
+                                            placeholder = { Text(if (isZeroDecCustom) "0" else "0,00") },
                                             keyboardOptions = KeyboardOptions(
-                                                keyboardType = if (isZeroDecCustom) KeyboardType.Number else KeyboardType.Decimal
+                                                keyboardType = KeyboardType.Number
                                             ),
                                             modifier = Modifier
                                                 .width(140.dp)
@@ -1241,7 +1241,7 @@ fun AddExpenseDialog(
                             if (splitType == "RATIO" && !isRatioValid) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = AppStrings.ratioWarningNotice(String.format(Locale.US, "%.1f", totalRatio), lang),
+                                    text = AppStrings.ratioWarningNotice(NumberFormatUtils.formatFixedDecimal(totalRatio, 1), lang),
                                     fontSize = 11.sp,
                                     color = DangerRed
                                 )
@@ -1489,11 +1489,11 @@ fun AppStrings.balance100PercentBtn(lang: AppLanguage) =
     if (lang == AppLanguage.VI) "⚡ Cân bằng 100%" else "⚡ Balance 100%"
 
 fun AppStrings.totalRatioValidExact(lang: AppLanguage) =
-    if (lang == AppLanguage.VI) "✓ Tổng tỷ lệ: 100.0% (Chuẩn xác)" else "✓ Total: 100.0% (Valid)"
+    if (lang == AppLanguage.VI) "✓ Tổng tỷ lệ: 100,0% (Chuẩn xác)" else "✓ Total: 100,0% (Valid)"
 
 fun AppStrings.totalRatioMustBe100(currentRatioStr: String, lang: AppLanguage) =
-    if (lang == AppLanguage.VI) "⚠️ Tổng tỷ lệ: $currentRatioStr% (Bắt buộc phải đúng 100.0%)"
-    else "⚠️ Total ratio: $currentRatioStr% (Must equal 100.0%)"
+    if (lang == AppLanguage.VI) "⚠️ Tổng tỷ lệ: $currentRatioStr% (Bắt buộc phải đúng 100,0%)"
+    else "⚠️ Total ratio: $currentRatioStr% (Must equal 100,0%)"
 
 fun AppStrings.ratioShortage(diffStr: String, lang: AppLanguage) =
     if (lang == AppLanguage.VI) "Thiếu $diffStr%" else "Remaining: $diffStr%"
@@ -1522,8 +1522,8 @@ fun AppStrings.allocationDiffBadge(diffFormatted: String, lang: AppLanguage) =
     if (lang == AppLanguage.VI) "⚠ Lệch $diffFormatted" else "⚠ Difference: $diffFormatted"
 
 fun AppStrings.ratioWarningNotice(ratioStr: String, lang: AppLanguage) =
-    if (lang == AppLanguage.VI) "Lưu ý: Tổng tỷ lệ hiện tại là $ratioStr%. Vui lòng bấm 'Cân bằng 100%' hoặc chỉnh sửa để tổng đúng 100.0% trước khi lưu."
-    else "Note: Current total ratio is $ratioStr%. Please tap 'Balance 100%' or adjust so that total equals 100.0% before saving."
+    if (lang == AppLanguage.VI) "Lưu ý: Tổng tỷ lệ hiện tại là $ratioStr%. Vui lòng bấm 'Cân bằng 100%' hoặc chỉnh sửa để tổng đúng 100,0% trước khi lưu."
+    else "Note: Current total ratio is $ratioStr%. Please tap 'Balance 100%' or adjust so that total equals 100,0% before saving."
 
 fun AppStrings.totalAllocatedLabel(lang: AppLanguage) =
     if (lang == AppLanguage.VI) "Tổng phân bổ:" else "Total Allocated:"

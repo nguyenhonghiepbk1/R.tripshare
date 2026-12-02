@@ -801,8 +801,9 @@ fun AppStrings.convertedTotalAmountLabel(currency: String, lang: AppLanguage) =
 
 fun AppStrings.originalAmountAndRate(amount: Double, curr: String, rate: Double, lang: AppLanguage): String {
     val formattedAmount = NumberFormatUtils.formatCurrency(amount, curr)
-    return if (lang == AppLanguage.VI) "Tiền gốc: $formattedAmount ($curr) • Tỷ giá: $rate"
-    else "Original: $formattedAmount ($curr) • Rate: $rate"
+    val formattedRate = NumberFormatUtils.formatRate(rate)
+    return if (lang == AppLanguage.VI) "Tiền gốc: $formattedAmount ($curr) • Tỷ giá: $formattedRate"
+    else "Original: $formattedAmount ($curr) • Rate: $formattedRate"
 }
 
 fun AppStrings.expenseCategoryRow(category: String, lang: AppLanguage) =

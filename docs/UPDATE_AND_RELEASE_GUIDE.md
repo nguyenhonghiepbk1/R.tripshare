@@ -81,27 +81,26 @@ Mỗi lần chuẩn bị phát hành bản cập nhật mới lên Google Play C
 | `SECURITY.md` | `Phiên bản hiện tại` và bảng `Supported Versions` |
 | `PRIVACY_POLICY.md` | Số phiên bản & ngày có hiệu lực (nếu có thay đổi phạm vi dữ liệu) |
 | `distribution/privacy_policy.html` | Số phiên bản & ngày có hiệu lực cho cả `#vi` và `#en` |
-| `STORE_LISTING.md` | `Version` / `VersionCode` và mô tả đầy đủ (≤ 4.000 ký tự) |
+| `STORE_LISTING.md` | `Version` / `VersionCode` và mô tả đầy đủ (≤ 4 000 ký tự) |
 | `distribution/store_listing/full-description-vi-VN.txt` | Khớp 100% nội dung mô tả đầy đủ trong `STORE_LISTING.md` |
-| `distribution/whatsnew/whatsnew-vi-VN` | Ghi chú bản mới Tiếng Việt (**tối đa 500 ký tự**) |
-| `distribution/whatsnew/whatsnew-en-US` | Ghi chú bản mới Tiếng Anh (**tối đa 500 ký tự**) |
+| `distribution/whatsnew/whatsnew-vi-VN` | Ghi chú bản mới Tiếng Việt (**tối đa 500 ký tự**, ngôn ngữ niêm yết duy nhất `vi-VN`) |
 | `distribution/feature_graphic.html` | Nhãn phiên bản tại mục thông số kỹ thuật |
 | `docs/INDEX.md` | Phiên bản hiện tại & ngày cập nhật tài liệu |
 
 ### Bước 3: Kiểm thử & Đóng gói bản phát hành
 1. Chạy bộ kiểm thử:
    ```bash
-   gradle :app:testDebugUnitTest
+   ./gradlew :app:testDebugUnitTest
    ```
 2. Biên dịch kiểm tra gói phát hành Android App Bundle (`.aab`):
    ```bash
-   gradle :app:bundleRelease
+   ./gradlew :app:bundleRelease
    ```
 3. Xác nhận tệp `app/build/outputs/bundle/release/app-release.aab` được tạo thành công, không có cảnh báo R8 nghiêm trọng làm mất lớp Entity/SQLCipher.
 
 ### Bước 4: Rà soát tuân thủ Google Play trước khi gửi duyệt
 - [ ] `AndroidManifest.xml` không phát sinh quyền `INTERNET` hoặc quyền bộ nhớ ngoài diện rộng (`READ_EXTERNAL_STORAGE`, `READ_MEDIA_*`).
 - [ ] Tên ứng dụng trên cửa hàng ≤ 30 ký tự, không ALL CAPS, không chứa từ khóa quảng cáo.
-- [ ] Ghi chú phát hành (`whatsnew-vi-VN`, `whatsnew-en-US`) mỗi bản ≤ 500 ký tự.
+- [ ] Ghi chú phát hành (`whatsnew-vi-VN`) ≤ 500 ký tự.
 - [ ] Khai báo **Data Safety** khớp thực tế: Không thu thập dữ liệu, Không chia sẻ dữ liệu, Có mã hóa khi lưu trữ (SQLCipher AES-256), Có cơ chế xóa dữ liệu.
 - [ ] Không chứa tệp nhị phân tạm, tệp khóa riêng hoặc dữ liệu cá nhân trong gói phát hành.

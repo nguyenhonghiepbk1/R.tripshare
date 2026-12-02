@@ -208,24 +208,28 @@ class ExampleUnitTest {
         assertEquals(50000.0, (v1 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
         assertTrue(v1.isWholeNumber)
 
-        // Phân cách hàng nghìn bằng dấu chấm chuẩn Việt Nam: 1.500 -> 1500; 25.450 -> 25450; 1.500.000 -> 1500000
-        val v2 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500", "VND")
+        // Phân cách hàng nghìn bằng khoảng trắng chuẩn kiểu Pháp: 1 500 -> 1500; 25 450 -> 25450; 1 500 000 -> 1500000
+        val v2 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1 500", "VND")
         assertEquals(1500.0, (v2 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-        val v3 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("25.450", "VND")
+        val v3 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("25 450", "VND")
         assertEquals(25450.0, (v3 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-        val v4 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500.000", "VND")
+        val v4 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1 500 000", "VND")
         assertEquals(1500000.0, (v4 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-        // Phân cách hàng nghìn bằng dấu phẩy: 1,500,000 -> 1500000
-        val v5 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1,500,000", "VND")
-        assertEquals(1500000.0, (v5 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
+        // Hỗ trợ cả khoảng trắng không ngắt dòng (NBSP \u00A0 và NNBSP \u202F) khi dán số kiểu Pháp
+        val vNbsp = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1\u00A0500\u202F000", "VND")
+        assertEquals(1500000.0, (vNbsp as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-        // Chặn số thập phân trong VND: 1.5, 1,5, 25.4, 1500.5
+        // Chặn hoàn toàn dấu chấm và dấu phẩy trong VND
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500.000", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1,500", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1,500,000", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
         assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.5", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
         assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1,5", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
-        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500.000,50", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1 500 000,50", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
 
         // Chặn ký tự chữ hoặc ký hiệu lạ trong VND: 50k, 100k, 100$, 50a
         assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("50k", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
@@ -238,17 +242,25 @@ class ExampleUnitTest {
         // Chặn vượt hạn mức trần 100 tỷ VND
         assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("100000000001", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
 
-        // --- 2. Ngoại tệ (USD, EUR,...) ---
-        val usd1 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12.50", "USD")
+        // --- 2. Ngoại tệ (USD, EUR,...) theo chuẩn kiểu Pháp ---
+        // Chỉ chấp nhận dấu phẩy cho phần thập phân và khoảng trắng cho hàng nghìn
+        val usd1 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12,50", "USD")
         assertTrue(usd1 is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
         assertEquals(12.50, (usd1 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
         assertFalse(usd1.isWholeNumber)
+
+        val usdGrouped = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1 500,50", "USD")
+        assertTrue(usdGrouped is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
+        assertEquals(1500.50, (usdGrouped as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
         val usd2 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("100", "USD")
         assertTrue(usd2 is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
         assertTrue((usd2 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).isWholeNumber)
 
-        // Ngoại tệ với dấu phẩy thập phân: 12,50 -> 12.50
+        // Ngoại tệ với dấu chấm bị từ chối theo quy tắc chỉ dùng dấu phẩy
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12.50", "USD") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500,50", "EUR") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+
         val eur1 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12,50", "EUR")
         assertEquals(12.50, (eur1 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
@@ -258,14 +270,23 @@ class ExampleUnitTest {
         assertTrue(rBase is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success)
         assertEquals(1.0, (rBase as com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success).rate, 0.001)
 
-        // Tỷ giá chuẩn
+        // Tỷ giá chuẩn (số nguyên, phân cách hàng nghìn bằng khoảng trắng, thập phân bằng dấu phẩy)
         val rUsd = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("25450", "USD", "VND")
         assertTrue(rUsd is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success)
         assertEquals(25450.0, (rUsd as com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success).rate, 0.001)
 
-        // Tỷ giá dạng phân cách hàng nghìn 25.450
-        val rUsdGrouping = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("25.450", "USD", "VND")
+        val rUsdGrouping = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("25 450", "USD", "VND")
         assertEquals(25450.0, (rUsdGrouping as com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success).rate, 0.001)
+
+        val rCommaDecimal = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("1,085", "EUR", "USD")
+        assertEquals(1.085, (rCommaDecimal as com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success).rate, 0.00001)
+
+        val rSmallDecimal = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("0,0000392", "VND", "USD")
+        assertEquals(0.0000392, (rSmallDecimal as com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success).rate, 0.00000001)
+
+        // Chặn dấu chấm trong tỷ giá (tránh nhầm 1.085 thành 1085)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("25.450", "USD", "VND") is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("1.08", "EUR", "USD") is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Error)
 
         // Chặn chữ cái "abc" trong tỷ giá
         val rBad = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("abc", "USD", "VND")
@@ -275,6 +296,12 @@ class ExampleUnitTest {
         assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("", "USD", "VND") is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Error)
         assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("0", "USD", "VND") is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Error)
         assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("-25000", "USD", "VND") is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Error)
+
+        // parseNonNegativeDecimal cho tỷ lệ % (chỉ chấp nhận dấu phẩy)
+        assertEquals(33.33, com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseNonNegativeDecimal("33,33")!!, 0.0001)
+        assertEquals(0.0, com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseNonNegativeDecimal("0")!!, 0.0001)
+        assertNull(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseNonNegativeDecimal("33.33"))
+        assertNull(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseNonNegativeDecimal("-5"))
 
         // --- 4. Quy đổi an toàn (convertToVnd / convertToBase) ---
         assertEquals(254500L, com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.convertToVnd(10.0, 25450.0))
@@ -478,38 +505,54 @@ class ExampleUnitTest {
             assertEquals(100.0, com.hiepnguyen.tripfinance.domain.model.SupportedCurrencies.roundAmountForCurrency(99.995, code), 0.0001)
         }
 
-        // 2. FinancialInputValidator.parseAmount
+        // 2. FinancialInputValidator.parseAmount (quy tắc kiểu Pháp: khoảng trắng hàng nghìn, dấu phẩy thập phân)
         for (code in listOf("VND", "THB", "JPY", "CNY", "KRW")) {
-            val intRes = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500", code)
-            assertTrue("$code should accept 1.500 as 1500", intRes is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
+            val intRes = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1 500", code)
+            assertTrue("$code should accept 1 500 as 1500", intRes is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
             assertEquals(1500.0, (intRes as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-            val decErr = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("100.5", code)
-            assertTrue("$code should reject fractional input 100.5", decErr is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+            val dotErr = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500", code)
+            assertTrue("$code should reject dot grouping 1.500", dotErr is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+
+            val decErr = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("100,5", code)
+            assertTrue("$code should reject fractional input 100,5", decErr is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
         }
 
-        val usdRounded = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12.345", "USD")
+        val usdDotErr = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12.345", "USD")
+        assertTrue("USD should reject dot decimal 12.345", usdDotErr is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+
+        val usdRounded = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12,345", "USD")
         assertEquals(12.35, (usdRounded as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.0001)
 
         val eurRounded = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12,344", "EUR")
         assertEquals(12.34, (eurRounded as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.0001)
 
-        val tinyUsd = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("0.004", "USD")
-        assertTrue("USD rounding to 0.00 must fail > 0 check", tinyUsd is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        val tinyUsd = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("0,004", "USD")
+        assertTrue("USD rounding to 0,00 must fail > 0 check", tinyUsd is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
 
-        // 3. NumberFormatUtils.formatCurrency(Double, String)
-        assertEquals("50.001 đ", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(50000.5, "VND"))
-        assertEquals("1.501 ฿", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1500.5, "THB"))
-        assertEquals("¥1.235", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1234.5, "JPY"))
-        assertEquals("2.500 ¥", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(2500.4, "CNY"))
-        assertEquals("₩1.000", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(999.5, "KRW"))
+        // 3. NumberFormatUtils.formatCurrency(Double, String) & French helpers
+        assertEquals("50 001 đ", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(50000.5, "VND"))
+        assertEquals("1 501 ฿", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1500.5, "THB"))
+        assertEquals("¥1 235", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1234.5, "JPY"))
+        assertEquals("2 500 ¥", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(2500.4, "CNY"))
+        assertEquals("₩1 000", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(999.5, "KRW"))
 
         assertEquals("$12,35", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(12.345, "USD"))
+        assertEquals("$1 234,5", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1234.5, "USD"))
         assertEquals("€12,34", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(12.344, "EUR"))
         assertEquals("£99,99", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(99.994, "GBP"))
         assertEquals("S$100", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(99.995, "SGD"))
         assertEquals("A$10,56", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(10.555, "AUD"))
         assertEquals("45,68 CHF", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(45.675, "CHF"))
+
+        // NumberFormatUtils French rate, editable, and fixed decimal helpers
+        assertEquals("25 450", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatRate(25450.0))
+        assertEquals("1,6", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatRate(1.6))
+        assertEquals("1 085,25", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatRate(1085.25))
+        assertEquals("25450", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatEditableDecimal(25450.0))
+        assertEquals("12,5", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatEditableDecimal(12.50))
+        assertEquals("33,3", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatFixedDecimal(33.33, 1))
+        assertEquals("100,0", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatFixedDecimal(100.0, 1))
     }
 
     @Test
@@ -683,7 +726,7 @@ class ExampleUnitTest {
         assertEquals("$3,34", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(334L, "USD"))
         assertEquals("€10,5", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1050L, "EUR"))
         assertEquals("€10,55", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1055L, "EUR"))
-        assertEquals("1.500 ฿", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1500L, "THB"))
+        assertEquals("1 500 ฿", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(1500L, "THB"))
 
         // XLSX report on USD trip exports minor units cleanly as decimal dollars (s="3")
         val a = createMember("m_a", "Alice", "ADMIN")
@@ -775,15 +818,16 @@ class ExampleUnitTest {
         assertNotNull("IDR trip default rates must include USD", usdToIdr)
         assertTrue("1 USD in IDR should be > 10,000", usdToIdr!!.rateToBase > 10_000.0)
 
-        val validParsed = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150.000", "IDR")
+        val validParsed = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150 000", "IDR")
         assertTrue(validParsed is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
         assertEquals(150_000.0, (validParsed as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.0001)
 
-        val invalidDecimal = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150.5", "IDR")
-        assertTrue(invalidDecimal is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150.000", "IDR") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150,5", "IDR") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("150.5", "IDR") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
 
-        assertEquals("Rp 150.000", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(150_000L, "IDR"))
-        assertEquals("Rp 150.001", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(150_000.6, "IDR"))
+        assertEquals("Rp 150 000", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(150_000L, "IDR"))
+        assertEquals("Rp 150 001", com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatCurrency(150_000.6, "IDR"))
 
         val splitRes = com.hiepnguyen.tripfinance.domain.engine.SplitCalculator.calculateEqualSplit(
             100_000.0,

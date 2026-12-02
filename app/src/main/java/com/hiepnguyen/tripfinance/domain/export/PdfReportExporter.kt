@@ -70,33 +70,7 @@ object PdfReportExporter {
         }
     }
 
-    /**
-     * Chia một đoạn văn bản thành các dòng không vượt quá maxAvailableWidth
-     */
-    private fun wrapText(text: String, paint: Paint, maxAvailableWidth: Float): List<String> {
-        if (text.isBlank()) return emptyList()
-        val words = text.split(" ")
-        val lines = mutableListOf<String>()
-        var current = StringBuilder()
-        for (word in words) {
-            val candidate = if (current.isEmpty()) word else "$current $word"
-            if (paint.measureText(candidate) <= maxAvailableWidth) {
-                current.append(if (current.isEmpty()) word else " $word")
-            } else {
-                if (current.isNotEmpty()) {
-                    lines.add(current.toString())
-                    current = StringBuilder(word)
-                } else {
-                    lines.add(word)
-                    current = StringBuilder()
-                }
-            }
-        }
-        if (current.isNotEmpty()) {
-            lines.add(current.toString())
-        }
-        return lines
-    }
+    // Text wrapping & table rendering delegated to PdfTableLayout.kt
 
     suspend fun exportAndSharePdf(
         context: Context,
@@ -114,6 +88,73 @@ object PdfReportExporter {
         var pdfDocument: PdfDocument? = null
         try {
             pdfDocument = PdfDocument()
+            var activePage: PdfDocument.Page? = null
+            renderReportPages(
+                trip = trip,
+                members = members,
+                summary = summary,
+                statuses = statuses,
+                settlementTransfers = settlementTransfers,
+                expenses = expenses,
+                funds = funds,
+                splits = splits,
+                creatorName = creatorName,
+                language = language,
+                onStartPage = { width, height, pageNum ->
+                    val info = PdfDocument.PageInfo.Builder(width, height, pageNum).create()
+                    val started = pdfDocument.startPage(info)
+                    activePage = started
+                    started.canvas
+                },
+                onFinishPage = {
+                    activePage?.let { pdfDocument.finishPage(it) }
+                    activePage = null
+                }
+            )
+
+            // Write PDF to cache directory
+            val tripTitle = trip?.title ?: AppStrings.pdfDefaultTripName(language)
+            val reportsDir = File(context.cacheDir, "reports").apply { if (!exists()) mkdirs() }
+            val sanitizeTripTitle = sanitizeTitleForFileName(trip?.title)
+            val prefix = if (language == AppLanguage.VI) "BaoCaoQuyetToan" else "SettlementReport"
+            val pdfFile = File(reportsDir, "${prefix}_${sanitizeTripTitle}_${System.currentTimeMillis()}.pdf")
+
+            FileOutputStream(pdfFile).use { fos ->
+                pdfDocument.writeTo(fos)
+                fos.flush()
+            }
+
+            sharePdfFile(context, pdfFile, tripTitle, language)
+            pdfFile
+        } catch (e: Exception) {
+            android.util.Log.e("PdfReportExporter", "Lỗi xuất file PDF: ${e.javaClass.simpleName}", e)
+            try {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    Toast.makeText(context, AppStrings.pdfExportErrorToast(language), Toast.LENGTH_LONG).show()
+                }
+            } catch (_: Throwable) {}
+            null
+        } finally {
+            try {
+                pdfDocument?.close()
+            } catch (_: Throwable) {}
+        }
+    }
+
+    internal fun renderReportPages(
+        trip: TripEntity?,
+        members: List<TripMemberEntity>,
+        summary: FinancialSummary,
+        statuses: List<MemberFinancialStatus>,
+        settlementTransfers: List<SettlementTransfer>,
+        expenses: List<ExpenseEntity>,
+        funds: List<FundContributionEntity>,
+        splits: List<ExpenseSplitEntity> = emptyList(),
+        creatorName: String,
+        language: AppLanguage = AppLanguage.VI,
+        onStartPage: (pageWidth: Int, pageHeight: Int, pageNumber: Int) -> android.graphics.Canvas,
+        onFinishPage: () -> Unit
+    ): Int {
             val pageWidth = 595 // Standard A4 width in PostScript points (72 dpi)
             val pageHeight = 842 // Standard A4 height in PostScript points
 
@@ -121,78 +162,141 @@ object PdfReportExporter {
             val localDateOnlyFormat = if (language == AppLanguage.VI) SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN")) else SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
             var pageNumber = 1
-            var pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
-            var page = pdfDocument.startPage(pageInfo)
-            var canvas = page.canvas
+            var canvas = onStartPage(pageWidth, pageHeight, pageNumber)
 
             val paint = Paint().apply {
                 isAntiAlias = true
             }
+            val measurePaint = Paint().apply {
+                isAntiAlias = true
+            }
+            val footerPaint = Paint().apply {
+                isAntiAlias = true
+                color = Color.parseColor("#94A3B8")
+                textSize = 8f
+                typeface = Typeface.DEFAULT
+            }
 
             var currentY = 40f
             val margin = 36f
-            val contentWidth = pageWidth - (margin * 2)
+            val contentWidth = pageWidth - (margin * 2) // 523f
 
             fun drawFooter() {
-                paint.color = Color.parseColor("#94A3B8")
-                paint.textSize = 8f
-                paint.typeface = Typeface.DEFAULT
-                paint.textAlign = Paint.Align.LEFT
-                canvas.drawText(AppStrings.pdfFooterSuggestion(language), margin, pageHeight - 20f, paint)
-                paint.textAlign = Paint.Align.RIGHT
-                canvas.drawText(AppStrings.pdfPageNumber(pageNumber, language), pageWidth - margin, pageHeight - 20f, paint)
+                footerPaint.style = Paint.Style.FILL
+                footerPaint.textAlign = Paint.Align.LEFT
+                canvas.drawText(AppStrings.pdfFooterSuggestion(language), margin, pageHeight - 20f, footerPaint)
+                footerPaint.textAlign = Paint.Align.RIGHT
+                canvas.drawText(AppStrings.pdfPageNumber(pageNumber, language), pageWidth - margin, pageHeight - 20f, footerPaint)
             }
 
-            fun checkPageBreak(requiredHeight: Float) {
+            fun checkPageBreak(requiredHeight: Float, onNewPage: (() -> Unit)? = null) {
                 if (currentY + requiredHeight > pageHeight - 40f) {
                     drawFooter()
-                    pdfDocument.finishPage(page)
+                    onFinishPage()
                     pageNumber++
-                    pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
-                    page = pdfDocument.startPage(pageInfo)
-                    canvas = page.canvas
+                    canvas = onStartPage(pageWidth, pageHeight, pageNumber)
                     currentY = 40f
+                    onNewPage?.invoke()
                 }
             }
 
+            fun drawSectionTitle(title: String, minFollowingHeight: Float) {
+                checkPageBreak(18f + minFollowingHeight)
+                paint.style = Paint.Style.FILL
+                paint.textAlign = Paint.Align.LEFT
+                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                paint.color = Color.parseColor("#0F172A")
+                paint.textSize = 10.5f
+                val titleLines = PdfTextWrapper.wrapText(title, paint, contentWidth)
+                for (line in titleLines) {
+                    canvas.drawText(line, margin, currentY + 10f, paint)
+                    currentY += 13f
+                }
+                currentY += 4f
+            }
+
             // =========================================================================
-            // Header Banner (Primary Dark Indigo background)
+            // Header Banner (Primary Dark Indigo background, auto-wrapped)
             // =========================================================================
-            val headerHeight = 70f
+            val tripTitle = trip?.title ?: AppStrings.pdfDefaultTripName(language)
+            val tripCurrency = trip?.baseCurrency ?: "VND"
+            val dateStr = localDateFormat.format(Date())
+            val bannerInnerWidth = contentWidth - 28f
+
+            val bannerTitleLines = PdfTextWrapper.wrapSegments(
+                listOf(PdfCellSegment(AppStrings.pdfBannerTitle(language), textSize = 14f, color = Color.WHITE, bold = true, lineHeight = 18f)),
+                bannerInnerWidth,
+                measurePaint
+            )
+            val bannerTripLines = PdfTextWrapper.wrapSegments(
+                listOf(PdfCellSegment(tripTitle.uppercase(), textSize = 10.5f, color = Color.parseColor("#E0E7FF"), bold = true, lineHeight = 14f)),
+                bannerInnerWidth,
+                measurePaint
+            )
+            val bannerMetaLines = PdfTextWrapper.wrapSegments(
+                listOf(PdfCellSegment(AppStrings.pdfMetaInfo(dateStr, creatorName, members.size, language), textSize = 8.5f, color = Color.parseColor("#C7D2FE"), bold = false, lineHeight = 11.5f)),
+                bannerInnerWidth,
+                measurePaint
+            )
+            val headerHeight = 14f +
+                PdfTextWrapper.measureWrappedHeight(bannerTitleLines) + 4f +
+                PdfTextWrapper.measureWrappedHeight(bannerTripLines) + 4f +
+                PdfTextWrapper.measureWrappedHeight(bannerMetaLines) + 10f
+
             paint.color = Color.parseColor("#1E1B4B")
             paint.style = Paint.Style.FILL
             canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + headerHeight, 8f, 8f, paint)
 
-            paint.color = Color.WHITE
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.textSize = 14.5f
-            paint.textAlign = Paint.Align.CENTER
-            canvas.drawText(AppStrings.pdfBannerTitle(language), margin + (contentWidth / 2f), currentY + 28f, paint)
+            var bannerY = currentY + 12f
+            PdfTextWrapper.drawWrappedCell(canvas, bannerTitleLines, margin, contentWidth, bannerY, Paint.Align.CENTER, 14f, paint)
+            bannerY += PdfTextWrapper.measureWrappedHeight(bannerTitleLines) + 4f
+            PdfTextWrapper.drawWrappedCell(canvas, bannerTripLines, margin, contentWidth, bannerY, Paint.Align.CENTER, 14f, paint)
+            bannerY += PdfTextWrapper.measureWrappedHeight(bannerTripLines) + 4f
+            PdfTextWrapper.drawWrappedCell(canvas, bannerMetaLines, margin, contentWidth, bannerY, Paint.Align.CENTER, 14f, paint)
 
-            paint.textSize = 10.5f
-            paint.typeface = Typeface.DEFAULT
-            paint.color = Color.parseColor("#E0E7FF")
-            val tripTitle = trip?.title ?: AppStrings.pdfDefaultTripName(language)
-            val tripCurrency = trip?.baseCurrency ?: "VND"
-            canvas.drawText(tripTitle.uppercase(), margin + (contentWidth / 2f), currentY + 46f, paint)
-
-            paint.textSize = 8.5f
-            paint.color = Color.parseColor("#C7D2FE")
-            val dateStr = localDateFormat.format(Date())
-            canvas.drawText(AppStrings.pdfMetaInfo(dateStr, creatorName, members.size, language), margin + (contentWidth / 2f), currentY + 60f, paint)
-
-            currentY += headerHeight + 16f
+            currentY += headerHeight + 14f
 
             // =========================================================================
-            // Section 1: Financial Overview Summary Box
+            // Section 1: Financial Overview Summary Box (auto-wrapped 2 columns)
             // =========================================================================
-            checkPageBreak(90f)
+            val overviewColWidth = (contentWidth - 36f) / 2f
+            val balanceText = if (summary.isBalanced) {
+                AppStrings.pdfAuditBalanced(language, tripCurrency)
+            } else {
+                AppStrings.pdfAuditDiscrepancy(language) + NumberFormatUtils.formatCurrency(summary.balanceDiscrepancy, tripCurrency)
+            }
+            val leftOverviewLines = PdfTextWrapper.wrapSegments(
+                listOf(
+                    PdfCellSegment(AppStrings.pdfMetricTotalExpenses(language) + NumberFormatUtils.formatCurrency(summary.totalExpenses, tripCurrency), textSize = 8.8f, color = Color.parseColor("#334155"), lineHeight = 13f),
+                    PdfCellSegment(AppStrings.pdfMetricPersonalPaid(language) + NumberFormatUtils.formatCurrency(summary.personalPaidExpenses, tripCurrency), textSize = 8.8f, color = Color.parseColor("#334155"), lineHeight = 13f),
+                    PdfCellSegment(AppStrings.pdfMetricFundPaid(language) + NumberFormatUtils.formatCurrency(summary.fundPaidExpenses, tripCurrency), textSize = 8.8f, color = Color.parseColor("#334155"), lineHeight = 13f)
+                ),
+                overviewColWidth,
+                measurePaint
+            )
+            val rightOverviewLines = PdfTextWrapper.wrapSegments(
+                listOf(
+                    PdfCellSegment(AppStrings.pdfMetricTotalFund(language) + NumberFormatUtils.formatCurrency(summary.totalFundCollected, tripCurrency), textSize = 8.8f, color = Color.parseColor("#334155"), lineHeight = 13f),
+                    PdfCellSegment(AppStrings.pdfMetricRemainingFund(language) + NumberFormatUtils.formatCurrency(summary.remainingFund, tripCurrency), textSize = 8.8f, color = Color.parseColor("#334155"), lineHeight = 13f),
+                    PdfCellSegment(AppStrings.pdfMetricAudit(language) + balanceText, textSize = 8.8f, color = Color.parseColor("#334155"), lineHeight = 13f)
+                ),
+                overviewColWidth,
+                measurePaint
+            )
+            val overviewBodyH = maxOf(
+                PdfTextWrapper.measureWrappedHeight(leftOverviewLines),
+                PdfTextWrapper.measureWrappedHeight(rightOverviewLines)
+            )
+            val overviewBoxH = 26f + overviewBodyH + 10f
+
+            checkPageBreak(overviewBoxH + 8f)
             paint.color = Color.parseColor("#F8FAFC")
-            canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + 80f, 6f, 6f, paint)
+            paint.style = Paint.Style.FILL
+            canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + overviewBoxH, 6f, 6f, paint)
             paint.color = Color.parseColor("#E2E8F0")
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 1f
-            canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + 80f, 6f, 6f, paint)
+            canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + overviewBoxH, 6f, 6f, paint)
 
             paint.style = Paint.Style.FILL
             paint.textAlign = Paint.Align.LEFT
@@ -201,87 +305,71 @@ object PdfReportExporter {
             paint.textSize = 10f
             canvas.drawText(AppStrings.pdfSecOverview(language), margin + 12f, currentY + 18f, paint)
 
-            paint.typeface = Typeface.DEFAULT
-            paint.textSize = 9f
-            paint.color = Color.parseColor("#334155")
-            canvas.drawText(AppStrings.pdfMetricTotalExpenses(language) + NumberFormatUtils.formatCurrency(summary.totalExpenses, tripCurrency), margin + 12f, currentY + 34f, paint)
-            canvas.drawText(AppStrings.pdfMetricPersonalPaid(language) + NumberFormatUtils.formatCurrency(summary.personalPaidExpenses, tripCurrency), margin + 12f, currentY + 48f, paint)
-            canvas.drawText(AppStrings.pdfMetricFundPaid(language) + NumberFormatUtils.formatCurrency(summary.fundPaidExpenses, tripCurrency), margin + 12f, currentY + 62f, paint)
+            PdfTextWrapper.drawWrappedCell(canvas, leftOverviewLines, margin + 12f, overviewColWidth, currentY + 24f, Paint.Align.LEFT, 0f, paint)
+            PdfTextWrapper.drawWrappedCell(canvas, rightOverviewLines, margin + 24f + overviewColWidth, overviewColWidth, currentY + 24f, Paint.Align.LEFT, 0f, paint)
 
-            val col2X = margin + (contentWidth / 2f) + 10f
-            canvas.drawText(AppStrings.pdfMetricTotalFund(language) + NumberFormatUtils.formatCurrency(summary.totalFundCollected, tripCurrency), col2X, currentY + 34f, paint)
-            canvas.drawText(AppStrings.pdfMetricRemainingFund(language) + NumberFormatUtils.formatCurrency(summary.remainingFund, tripCurrency), col2X, currentY + 48f, paint)
-            val balanceText = if (summary.isBalanced) AppStrings.pdfAuditBalanced(language, tripCurrency) else AppStrings.pdfAuditDiscrepancy(language) + NumberFormatUtils.formatCurrency(summary.balanceDiscrepancy, tripCurrency)
-            canvas.drawText(AppStrings.pdfMetricAudit(language) + balanceText, col2X, currentY + 62f, paint)
-
-            currentY += 92f
+            currentY += overviewBoxH + 14f
 
             // =========================================================================
-            // Section 2: Member Balance & Settlement Table
+            // Section 2: Member Balance & Settlement Table (Total width = 523f)
             // =========================================================================
-            checkPageBreak(40f + (statuses.size * 20f))
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.color = Color.parseColor("#0F172A")
-            paint.textSize = 10.5f
-            paint.textAlign = Paint.Align.LEFT
-            canvas.drawText(AppStrings.pdfSecMemberBalances(language), margin, currentY, paint)
-            currentY += 12f
+            val memberColumns = listOf(
+                PdfTableColumn(AppStrings.pdfColNo(language), 28f, Paint.Align.CENTER),
+                PdfTableColumn(AppStrings.pdfColFullName(language), 125f, Paint.Align.LEFT),
+                PdfTableColumn(AppStrings.pdfColPaid(language), 84f, Paint.Align.RIGHT),
+                PdfTableColumn(AppStrings.pdfColFund(language), 84f, Paint.Align.RIGHT),
+                PdfTableColumn(AppStrings.pdfColOwed(language), 84f, Paint.Align.RIGHT),
+                PdfTableColumn(AppStrings.pdfColBalance(language), 118f, Paint.Align.RIGHT)
+            )
+            val (memberHeaderH, memberHeaderCells) = PdfTableRenderer.prepareHeader(memberColumns, measurePaint)
+            fun drawMemberHeader() {
+                PdfTableRenderer.drawHeader(
+                    canvas, memberColumns, memberHeaderCells, memberHeaderH,
+                    margin, currentY, Color.parseColor("#047857"), paint
+                )
+                currentY += memberHeaderH
+            }
 
-            // Table Header
-            paint.color = Color.parseColor("#047857") // Emerald Primary
-            paint.style = Paint.Style.FILL
-            canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 20f, paint)
+            drawSectionTitle(AppStrings.pdfSecMemberBalances(language), memberHeaderH + 24f)
+            drawMemberHeader()
 
-            paint.color = Color.WHITE
-            paint.textSize = 8.5f
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            canvas.drawText(AppStrings.pdfColNo(language), margin + 4f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColFullName(language), margin + 28f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColPaid(language), margin + 148f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColFund(language), margin + 220f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColOwed(language), margin + 292f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColBalance(language), margin + 372f, currentY + 13f, paint)
-            currentY += 20f
-
-            // Table Rows
-            paint.typeface = Typeface.DEFAULT
-            paint.textSize = 8.5f
             statuses.forEachIndexed { idx, st ->
-                checkPageBreak(22f)
-                if (idx % 2 == 1) {
-                    paint.color = Color.parseColor("#F1F5F9")
-                    paint.style = Paint.Style.FILL
-                    canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 18f, paint)
+                val balanceSegments = when {
+                    st.balance > 0 -> listOf(
+                        PdfCellSegment("+${NumberFormatUtils.formatCurrency(st.balance, tripCurrency)}", textSize = 8f, color = Color.parseColor("#15803D"), bold = true, lineHeight = 10.6f),
+                        PdfCellSegment(AppStrings.pdfBadgeToReceive(language), textSize = 7.2f, color = Color.parseColor("#15803D"), bold = false, lineHeight = 9.4f)
+                    )
+                    st.balance < 0 -> listOf(
+                        PdfCellSegment(NumberFormatUtils.formatCurrency(st.balance, tripCurrency), textSize = 8f, color = Color.parseColor("#B91C1C"), bold = true, lineHeight = 10.6f),
+                        PdfCellSegment(AppStrings.pdfBadgeToPay(language), textSize = 7.2f, color = Color.parseColor("#B91C1C"), bold = false, lineHeight = 9.4f)
+                    )
+                    else -> listOf(
+                        PdfCellSegment(AppStrings.pdfBadgeBalanced(language, tripCurrency), textSize = 8f, color = Color.parseColor("#64748B"), bold = false, lineHeight = 10.6f)
+                    )
                 }
 
-                paint.color = Color.parseColor("#1E293B")
-                paint.style = Paint.Style.FILL
-                canvas.drawText("${idx + 1}", margin + 4f, currentY + 12f, paint)
-                val memberNameDisplay = if (st.member.name.length > 20) st.member.name.take(19) + "…" else st.member.name
-                canvas.drawText(memberNameDisplay, margin + 28f, currentY + 12f, paint)
-                canvas.drawText(NumberFormatUtils.formatCurrency(st.outOfPocketPaid, tripCurrency), margin + 148f, currentY + 12f, paint)
-                canvas.drawText(NumberFormatUtils.formatCurrency(st.fundContributed, tripCurrency), margin + 220f, currentY + 12f, paint)
-                canvas.drawText(NumberFormatUtils.formatCurrency(st.totalOwed, tripCurrency), margin + 292f, currentY + 12f, paint)
-
-                if (st.balance > 0) {
-                    paint.color = Color.parseColor("#15803D") // Green
-                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    canvas.drawText("+${NumberFormatUtils.formatCurrency(st.balance, tripCurrency)} ${AppStrings.pdfBadgeToReceive(language)}", margin + 372f, currentY + 12f, paint)
-                } else if (st.balance < 0) {
-                    paint.color = Color.parseColor("#B91C1C") // Red
-                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    canvas.drawText("${NumberFormatUtils.formatCurrency(st.balance, tripCurrency)} ${AppStrings.pdfBadgeToPay(language)}", margin + 372f, currentY + 12f, paint)
-                } else {
-                    paint.color = Color.parseColor("#64748B")
-                    paint.typeface = Typeface.DEFAULT
-                    canvas.drawText(AppStrings.pdfBadgeBalanced(language, tripCurrency), margin + 372f, currentY + 12f, paint)
-                }
-
-                paint.color = Color.parseColor("#E2E8F0")
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 0.5f
-                canvas.drawLine(margin, currentY + 18f, margin + contentWidth, currentY + 18f, paint)
-                currentY += 18f
+                val rowSegments = listOf(
+                    listOf(PdfCellSegment("${idx + 1}", textSize = 8f)),
+                    listOf(PdfCellSegment(st.member.name, textSize = 8f)),
+                    listOf(PdfCellSegment(NumberFormatUtils.formatCurrency(st.outOfPocketPaid, tripCurrency), textSize = 8f)),
+                    listOf(PdfCellSegment(NumberFormatUtils.formatCurrency(st.fundContributed, tripCurrency), textSize = 8f)),
+                    listOf(PdfCellSegment(NumberFormatUtils.formatCurrency(st.totalOwed, tripCurrency), textSize = 8f)),
+                    balanceSegments
+                )
+                val (rowH, wrappedCells) = PdfTableRenderer.prepareRow(memberColumns, rowSegments, measurePaint)
+                checkPageBreak(rowH + 2f, onNewPage = { drawMemberHeader() })
+                PdfTableRenderer.drawRow(
+                    canvas = canvas,
+                    columns = memberColumns,
+                    wrappedCells = wrappedCells,
+                    rowHeight = rowH,
+                    margin = margin,
+                    topY = currentY,
+                    stripeBgColor = if (idx % 2 == 1) Color.parseColor("#F1F5F9") else null,
+                    borderColor = Color.parseColor("#CBD5E1"),
+                    drawPaint = paint
+                )
+                currentY += rowH
             }
 
             currentY += 14f
@@ -290,192 +378,140 @@ object PdfReportExporter {
             // Section 3: KẾ HOẠCH BÙ TRỪ CÔNG NỢ TỐI ƯU GIỮA CÁC THÀNH VIÊN
             // =========================================================================
             val totalTransferAmount = settlementTransfers.sumOfSafe { it.amount }
-            checkPageBreak(50f + if (settlementTransfers.isEmpty()) 40f else (settlementTransfers.size * 22f + 30f))
-            
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.color = Color.parseColor("#0F172A")
-            paint.style = Paint.Style.FILL
-            paint.textSize = 10.5f
-            canvas.drawText(AppStrings.pdfSecSettlementPlan(language), margin, currentY, paint)
-            currentY += 13f
-
-            paint.typeface = Typeface.DEFAULT
-            paint.textSize = 8f
-            paint.color = Color.parseColor("#475569")
             val settleDesc = if (settlementTransfers.isNotEmpty()) {
                 AppStrings.pdfSettleDesc(settlementTransfers.size, NumberFormatUtils.formatCurrency(totalTransferAmount, tripCurrency), language)
             } else {
                 AppStrings.pdfSettleDescEmpty(language, tripCurrency)
             }
-            canvas.drawText(settleDesc, margin, currentY, paint)
-            currentY += 10f
+            val settleDescLines = PdfTextWrapper.wrapSegments(
+                listOf(PdfCellSegment(settleDesc, textSize = 8f, color = Color.parseColor("#475569"), lineHeight = 11f)),
+                contentWidth,
+                measurePaint
+            )
+            val settleDescH = PdfTextWrapper.measureWrappedHeight(settleDescLines)
+
+            val settleColumns = listOf(
+                PdfTableColumn(AppStrings.pdfColSender(language), 102f, Paint.Align.LEFT),
+                PdfTableColumn(AppStrings.pdfColReceiver(language), 102f, Paint.Align.LEFT),
+                PdfTableColumn(AppStrings.pdfColAmount(language, tripCurrency), 92f, Paint.Align.RIGHT),
+                PdfTableColumn(AppStrings.pdfColAuditNote(language), 155f, Paint.Align.LEFT),
+                PdfTableColumn(AppStrings.pdfColTransferred(language), 72f, Paint.Align.CENTER)
+            )
+            val (settleHeaderH, settleHeaderCells) = PdfTableRenderer.prepareHeader(settleColumns, measurePaint)
+            fun drawSettleHeader() {
+                PdfTableRenderer.drawHeader(
+                    canvas, settleColumns, settleHeaderCells, settleHeaderH,
+                    margin, currentY, Color.parseColor("#4338CA"), paint
+                )
+                currentY += settleHeaderH
+            }
+
+            val minSettleFollowH = settleDescH + 8f + if (settlementTransfers.isEmpty()) 34f else (settleHeaderH + 24f)
+            drawSectionTitle(AppStrings.pdfSecSettlementPlan(language), minSettleFollowH)
+            PdfTextWrapper.drawWrappedCell(canvas, settleDescLines, margin, contentWidth, currentY, Paint.Align.LEFT, 0f, paint)
+            currentY += settleDescH + 6f
 
             if (settlementTransfers.isEmpty()) {
-                // Hộp thông báo đã cân bằng
+                val balancedLines = PdfTextWrapper.wrapSegments(
+                    listOf(PdfCellSegment(AppStrings.pdfSettleAllBalanced(language, tripCurrency), textSize = 8.5f, color = Color.parseColor("#15803D"), bold = true, lineHeight = 12f)),
+                    contentWidth - 24f,
+                    measurePaint
+                )
+                val boxH = (PdfTextWrapper.measureWrappedHeight(balancedLines) + 16f).coerceAtLeast(28f)
+                checkPageBreak(boxH + 6f)
                 paint.color = Color.parseColor("#F0FDF4")
                 paint.style = Paint.Style.FILL
-                canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + 28f, 6f, 6f, paint)
+                canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + boxH, 6f, 6f, paint)
                 paint.color = Color.parseColor("#BBF7D0")
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 1f
-                canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + 28f, 6f, 6f, paint)
+                canvas.drawRoundRect(margin, currentY, margin + contentWidth, currentY + boxH, 6f, 6f, paint)
 
-                paint.style = Paint.Style.FILL
-                paint.color = Color.parseColor("#15803D")
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                paint.textSize = 8.5f
-                canvas.drawText(AppStrings.pdfSettleAllBalanced(language, tripCurrency), margin + 12f, currentY + 18f, paint)
-                currentY += 36f
+                PdfTextWrapper.drawWrappedCell(canvas, balancedLines, margin + 12f, contentWidth - 24f, currentY + 8f, Paint.Align.LEFT, 0f, paint)
+                currentY += boxH + 12f
             } else {
-                // Bảng bù trừ tối ưu
-                paint.color = Color.parseColor("#4338CA") // Indigo 700
-                paint.style = Paint.Style.FILL
-                canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 20f, paint)
-
-                paint.color = Color.WHITE
-                paint.textSize = 8.5f
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                canvas.drawText(AppStrings.pdfColSender(language), margin + 6f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColReceiver(language), margin + 110f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColAmount(language, tripCurrency), margin + 215f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColAuditNote(language), margin + 305f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColTransferred(language), margin + 435f, currentY + 13f, paint)
-                currentY += 20f
-
+                drawSettleHeader()
                 val fundName = AppStrings.pdfFundName(language)
-                paint.typeface = Typeface.DEFAULT
                 settlementTransfers.forEachIndexed { i, tr ->
-                    checkPageBreak(22f)
-                    if (i % 2 == 1) {
-                        paint.color = Color.parseColor("#EEF2FF")
-                        paint.style = Paint.Style.FILL
-                        canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 20f, paint)
-                    }
-
-                    paint.color = Color.parseColor("#1E293B")
-                    paint.style = Paint.Style.FILL
                     val fromName = if (tr.fromMember.id == "FUND_ORGANIZATION") fundName else tr.fromMember.name
                     val toName = if (tr.toMember.id == "FUND_ORGANIZATION") fundName else tr.toMember.name
-                    canvas.drawText(fromName.take(18), margin + 6f, currentY + 13f, paint)
-                    canvas.drawText(toName.take(18), margin + 110f, currentY + 13f, paint)
-
-                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    paint.color = Color.parseColor("#4338CA")
-                    canvas.drawText(NumberFormatUtils.formatCurrency(tr.amount, tripCurrency), margin + 215f, currentY + 13f, paint)
-
-                    paint.typeface = Typeface.DEFAULT
-                    paint.color = Color.parseColor("#1E293B")
-                    canvas.drawText(tr.transferNote.take(24), margin + 305f, currentY + 13f, paint)
-
                     val isTransferred = tr.isCompleted && tr.completedAmount != null && tr.completedAmount == tr.amount
-                    if (isTransferred) {
-                        paint.color = Color.parseColor("#15803D")
-                        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                        canvas.drawText("✓ ${AppStrings.pdfStatusTransferred(language)}", margin + 435f, currentY + 13f, paint)
+                    val statusSeg = if (isTransferred) {
+                        PdfCellSegment("✓ ${AppStrings.pdfStatusTransferred(language)}", textSize = 8f, color = Color.parseColor("#15803D"), bold = true)
                     } else {
-                        paint.color = Color.parseColor("#64748B")
-                        paint.typeface = Typeface.DEFAULT
-                        canvas.drawText("○ ${AppStrings.pdfStatusPending(language)}", margin + 435f, currentY + 13f, paint)
+                        PdfCellSegment("○ ${AppStrings.pdfStatusPending(language)}", textSize = 8f, color = Color.parseColor("#64748B"), bold = false)
                     }
 
-                    paint.color = Color.parseColor("#E0E7FF")
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = 0.5f
-                    canvas.drawLine(margin, currentY + 20f, margin + contentWidth, currentY + 20f, paint)
-                    currentY += 20f
+                    val rowSegments = listOf(
+                        listOf(PdfCellSegment(fromName, textSize = 8f)),
+                        listOf(PdfCellSegment(toName, textSize = 8f)),
+                        listOf(PdfCellSegment(NumberFormatUtils.formatCurrency(tr.amount, tripCurrency), textSize = 8f, color = Color.parseColor("#4338CA"), bold = true)),
+                        listOf(PdfCellSegment(tr.transferNote, textSize = 7.8f, color = Color.parseColor("#334155"))),
+                        listOf(statusSeg)
+                    )
+                    val (rowH, wrappedCells) = PdfTableRenderer.prepareRow(settleColumns, rowSegments, measurePaint)
+                    checkPageBreak(rowH + 2f, onNewPage = { drawSettleHeader() })
+                    PdfTableRenderer.drawRow(
+                        canvas = canvas,
+                        columns = settleColumns,
+                        wrappedCells = wrappedCells,
+                        rowHeight = rowH,
+                        margin = margin,
+                        topY = currentY,
+                        stripeBgColor = if (i % 2 == 1) Color.parseColor("#EEF2FF") else null,
+                        borderColor = Color.parseColor("#C7D2FE"),
+                        drawPaint = paint
+                    )
+                    currentY += rowH
                 }
                 currentY += 14f
             }
 
             // =========================================================================
-            // Section 4: BẢN KÊ CHI TIẾT CÁC KHOẢN CHI TIÊU
+            // Section 4: BẢN KÊ CHI TIẾT CÁC KHOẢN CHI TIÊU (Total width = 523f)
             // =========================================================================
-            checkPageBreak(50f)
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.color = Color.parseColor("#0F172A")
-            paint.style = Paint.Style.FILL
-            paint.textSize = 10.5f
-            canvas.drawText(AppStrings.pdfSecExpensesLedger(expenses.size, language), margin, currentY, paint)
-            currentY += 12f
-
-            // Expenses Table Header
-            paint.color = Color.parseColor("#0284C7") // Sky Blue 600
-            paint.style = Paint.Style.FILL
-            canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 20f, paint)
-
-            paint.color = Color.WHITE
-            paint.textSize = 8.5f
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            canvas.drawText(AppStrings.pdfColNo(language), margin + 4f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColDate(language), margin + 26f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColExpenseTitleNote(language), margin + 110f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColPayer(language), margin + 270f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColAmount(language, tripCurrency), margin + 360f, currentY + 13f, paint)
-            canvas.drawText(AppStrings.pdfColSplit(language), margin + 450f, currentY + 13f, paint)
-            currentY += 20f
-
-            val sublinePaint = Paint().apply {
-                isAntiAlias = true
-                textSize = 7.5f
-                color = Color.parseColor("#475569")
-                typeface = Typeface.DEFAULT
+            val expenseColumns = listOf(
+                PdfTableColumn(AppStrings.pdfColNo(language), 28f, Paint.Align.CENTER),
+                PdfTableColumn(AppStrings.pdfColDate(language), 60f, Paint.Align.CENTER),
+                PdfTableColumn(AppStrings.pdfColExpenseTitleNote(language), 167f, Paint.Align.LEFT),
+                PdfTableColumn(AppStrings.pdfColPayer(language), 82f, Paint.Align.LEFT),
+                PdfTableColumn(AppStrings.pdfColExpenseAmount(language, tripCurrency), 124f, Paint.Align.RIGHT),
+                PdfTableColumn(AppStrings.pdfColSplit(language), 62f, Paint.Align.CENTER)
+            )
+            val (expHeaderH, expHeaderCells) = PdfTableRenderer.prepareHeader(expenseColumns, measurePaint)
+            fun drawExpenseHeader() {
+                PdfTableRenderer.drawHeader(
+                    canvas, expenseColumns, expHeaderCells, expHeaderH,
+                    margin, currentY, Color.parseColor("#0284C7"), paint
+                )
+                currentY += expHeaderH
             }
-            val maxSublineWidth = contentWidth - 116f
+
+            drawSectionTitle(AppStrings.pdfSecExpensesLedger(expenses.size, language), expHeaderH + 28f)
+            drawExpenseHeader()
+
+            val sublineStartOffset = expenseColumns[0].width + expenseColumns[1].width // 88f
+            val sublineMaxWidth = contentWidth - sublineStartOffset - (PdfTableRenderer.CELL_PAD_H * 2f)
 
             expenses.sortedBy { it.timestamp }.forEachIndexed { idx, exp ->
                 val expSplits = splits.filter { it.expenseId == exp.id }
-                
-                // Chuẩn bị toàn bộ tên thành viên tham gia khoản chi đó
                 val defaultMem = AppStrings.pdfDefaultMember(language)
                 val participantsFullText: String = if (expSplits.isNotEmpty()) {
-                    val formattedMembers = expSplits.map { sp ->
+                    val formattedMembers = expSplits.joinToString(", ") { sp ->
                         val mName = members.find { it.id == sp.memberId }?.name ?: defaultMem
                         "$mName (${NumberFormatUtils.formatCurrency(sp.amount, tripCurrency)})"
-                    }.joinToString(", ")
+                    }
                     AppStrings.pdfSplitParticipantsText(expSplits.size, formattedMembers, language)
                 } else {
                     val allNames = members.joinToString(", ") { it.name }
                     AppStrings.pdfSplitAllText(members.size, allNames, language)
                 }
 
-                // Tách thành nhiều dòng vừa khít khổ trang
-                val participantLines = wrapText(participantsFullText, sublinePaint, maxSublineWidth)
-                val noteLines = if (exp.note.isNotBlank()) {
-                    wrapText(AppStrings.pdfNotePrefix(language) + exp.note, sublinePaint, maxSublineWidth)
-                } else emptyList()
-
-                val lineSpacing = 10f
-                val totalSublinesHeight = (participantLines.size + noteLines.size) * lineSpacing
-                val rowHeight = 18f + totalSublinesHeight + 4f
-
-                checkPageBreak(rowHeight + 4f)
-                if (idx % 2 == 1) {
-                    paint.color = Color.parseColor("#F0F9FF")
-                    paint.style = Paint.Style.FILL
-                    canvas.drawRect(margin, currentY, margin + contentWidth, currentY + rowHeight, paint)
+                val payerName = if (exp.payerType == "FUND") {
+                    AppStrings.pdfPayerFund(language)
+                } else {
+                    members.find { it.id == exp.payerMemberId }?.name ?: AppStrings.pdfPayerPersonal(language)
                 }
-
-                // Main Row info
-                paint.color = Color.parseColor("#1E293B")
-                paint.style = Paint.Style.FILL
-                paint.textSize = 8f
-                paint.typeface = Typeface.DEFAULT
-                canvas.drawText("${idx + 1}", margin + 4f, currentY + 11f, paint)
-                canvas.drawText(localDateOnlyFormat.format(Date(exp.timestamp)), margin + 26f, currentY + 11f, paint)
-
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                canvas.drawText(exp.title.take(30), margin + 110f, currentY + 11f, paint)
-
-                paint.typeface = Typeface.DEFAULT
-                val payerName = if (exp.payerType == "FUND") AppStrings.pdfPayerFund(language) else (members.find { it.id == exp.payerMemberId }?.name ?: AppStrings.pdfPayerPersonal(language))
-                canvas.drawText(payerName.take(16), margin + 270f, currentY + 11f, paint)
-
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                paint.color = Color.parseColor("#0369A1")
-                canvas.drawText(NumberFormatUtils.formatCurrency(exp.convertedTotalAmount, tripCurrency), margin + 360f, currentY + 11f, paint)
-
-                paint.typeface = Typeface.DEFAULT
-                paint.color = Color.parseColor("#475569")
                 val splitModeStr = when (exp.splitType) {
                     "EQUAL" -> AppStrings.pdfSplitEqual(language)
                     "CUSTOM_PARTICIPANT" -> AppStrings.pdfSplitSelect(language)
@@ -483,112 +519,207 @@ object PdfReportExporter {
                     "CUSTOM_AMOUNT" -> AppStrings.pdfSplitCustom(language)
                     else -> AppStrings.getSplitTypeName(exp.splitType, language)
                 }
-                canvas.drawText(splitModeStr, margin + 450f, currentY + 11f, paint)
 
-                var sublineY = currentY + 22f
-                sublinePaint.color = Color.parseColor("#0369A1")
-                participantLines.forEach { line ->
-                    canvas.drawText(line, margin + 110f, sublineY, sublinePaint)
-                    sublineY += lineSpacing
+                val mainRowSegments = listOf(
+                    listOf(PdfCellSegment("${idx + 1}", textSize = 8f)),
+                    listOf(PdfCellSegment(localDateOnlyFormat.format(Date(exp.timestamp)), textSize = 7.8f)),
+                    listOf(PdfCellSegment(exp.title, textSize = 8f, color = Color.parseColor("#0F172A"), bold = true)),
+                    listOf(PdfCellSegment(payerName, textSize = 7.8f)),
+                    PdfTableRenderer.buildExpenseAmountSegments(exp, tripCurrency, language),
+                    listOf(PdfCellSegment(splitModeStr, textSize = 7.8f, color = Color.parseColor("#475569")))
+                )
+
+                val (mainBandH, wrappedMainCells) = PdfTableRenderer.prepareRow(
+                    expenseColumns, mainRowSegments, measurePaint, minRowHeight = 18f
+                )
+
+                val participantLines = PdfTextWrapper.wrapSegments(
+                    listOf(PdfCellSegment(participantsFullText, textSize = 7.3f, color = Color.parseColor("#0369A1"), lineHeight = 9.8f)),
+                    sublineMaxWidth,
+                    measurePaint
+                )
+                val noteLines = if (exp.note.isNotBlank()) {
+                    PdfTextWrapper.wrapSegments(
+                        listOf(PdfCellSegment(AppStrings.pdfNotePrefix(language) + exp.note, textSize = 7.3f, color = Color.parseColor("#64748B"), lineHeight = 9.8f)),
+                        sublineMaxWidth,
+                        measurePaint
+                    )
+                } else emptyList()
+
+                val sublinesH = PdfTextWrapper.measureWrappedHeight(participantLines) + PdfTextWrapper.measureWrappedHeight(noteLines)
+                val rowHeight = mainBandH + if (sublinesH > 0f) (sublinesH + 4f) else 0f
+
+                checkPageBreak(rowHeight + 2f, onNewPage = { drawExpenseHeader() })
+
+                if (idx % 2 == 1) {
+                    paint.color = Color.parseColor("#F0F9FF")
+                    paint.style = Paint.Style.FILL
+                    canvas.drawRect(margin, currentY, margin + contentWidth, currentY + rowHeight, paint)
                 }
 
-                sublinePaint.color = Color.parseColor("#64748B")
-                noteLines.forEach { line ->
-                    canvas.drawText(line, margin + 110f, sublineY, sublinePaint)
-                    sublineY += lineSpacing
+                // Vẽ các cột chính của dòng khoản chi
+                var colX = margin
+                expenseColumns.forEachIndexed { colIdx, col ->
+                    PdfTextWrapper.drawWrappedCell(
+                        canvas = canvas,
+                        lines = wrappedMainCells[colIdx],
+                        colLeft = colX,
+                        colWidth = col.width,
+                        topY = currentY + PdfTableRenderer.CELL_PAD_V,
+                        align = col.align,
+                        cellPadH = PdfTableRenderer.CELL_PAD_H,
+                        drawPaint = paint
+                    )
+                    if (colIdx > 0) {
+                        paint.style = Paint.Style.STROKE
+                        paint.strokeWidth = 0.35f
+                        paint.color = Color.parseColor("#BAE6FD")
+                        val dividerBottom = if (colIdx <= 2) currentY + rowHeight else currentY + mainBandH
+                        canvas.drawLine(colX, currentY, colX, dividerBottom, paint)
+                    }
+                    colX += col.width
                 }
 
-                paint.color = Color.parseColor("#E0F2FE")
+                // Vẽ danh sách thành viên chia tiền & ghi chú bên dưới dải cột chính (không đè lên cột tiền / người chi)
+                if (sublinesH > 0f) {
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 0.25f
+                    paint.color = Color.parseColor("#E0F2FE")
+                    canvas.drawLine(margin + sublineStartOffset, currentY + mainBandH, margin + contentWidth, currentY + mainBandH, paint)
+                }
+                var subY = currentY + mainBandH + 1.5f
+                if (participantLines.isNotEmpty()) {
+                    PdfTextWrapper.drawWrappedCell(
+                        canvas, participantLines,
+                        margin + sublineStartOffset, contentWidth - sublineStartOffset,
+                        subY, Paint.Align.LEFT, PdfTableRenderer.CELL_PAD_H, paint
+                    )
+                    subY += PdfTextWrapper.measureWrappedHeight(participantLines)
+                }
+                if (noteLines.isNotEmpty()) {
+                    PdfTextWrapper.drawWrappedCell(
+                        canvas, noteLines,
+                        margin + sublineStartOffset, contentWidth - sublineStartOffset,
+                        subY, Paint.Align.LEFT, PdfTableRenderer.CELL_PAD_H, paint
+                    )
+                }
+
+                paint.color = Color.parseColor("#BAE6FD")
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 0.5f
                 canvas.drawLine(margin, currentY + rowHeight, margin + contentWidth, currentY + rowHeight, paint)
+                canvas.drawLine(margin, currentY, margin, currentY + rowHeight, paint)
+                canvas.drawLine(margin + contentWidth, currentY, margin + contentWidth, currentY + rowHeight, paint)
                 currentY += rowHeight
             }
 
-            // Summary row of expenses
-            checkPageBreak(20f)
+            // Summary row of expenses (căn thẳng cột Số tiền)
+            val expLabelWidth = expenseColumns[0].width + expenseColumns[1].width + expenseColumns[2].width + expenseColumns[3].width
+            val expAmountColLeft = margin + expLabelWidth
+            val expSummaryLabelLines = PdfTextWrapper.wrapSegments(
+                listOf(PdfCellSegment(AppStrings.pdfTotalExpensesLabel(language), textSize = 8.3f, color = Color.parseColor("#0369A1"), bold = true, lineHeight = 11f)),
+                expLabelWidth - (PdfTableRenderer.CELL_PAD_H * 2f),
+                measurePaint
+            )
+            val expSummaryValLines = PdfTextWrapper.wrapSegments(
+                listOf(PdfCellSegment(NumberFormatUtils.formatCurrency(summary.totalExpenses, tripCurrency), textSize = 8.5f, color = Color.parseColor("#0369A1"), bold = true, lineHeight = 11f)),
+                expenseColumns[4].width - (PdfTableRenderer.CELL_PAD_H * 2f),
+                measurePaint
+            )
+            val expSummaryH = (maxOf(
+                PdfTextWrapper.measureWrappedHeight(expSummaryLabelLines),
+                PdfTextWrapper.measureWrappedHeight(expSummaryValLines)
+            ) + 9f).coerceAtLeast(20f)
+            checkPageBreak(expSummaryH + 4f)
             paint.color = Color.parseColor("#E0F2FE")
             paint.style = Paint.Style.FILL
-            canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 18f, paint)
-            paint.color = Color.parseColor("#0369A1")
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.textSize = 8.5f
-            canvas.drawText(AppStrings.pdfTotalExpensesLabel(language), margin + 110f, currentY + 12f, paint)
-            canvas.drawText(NumberFormatUtils.formatCurrency(summary.totalExpenses, tripCurrency), margin + 360f, currentY + 12f, paint)
-            currentY += 28f
+            canvas.drawRect(margin, currentY, margin + contentWidth, currentY + expSummaryH, paint)
+            PdfTextWrapper.drawWrappedCell(canvas, expSummaryLabelLines, margin, expLabelWidth, currentY + 4.5f, Paint.Align.RIGHT, PdfTableRenderer.CELL_PAD_H, paint)
+            PdfTextWrapper.drawWrappedCell(canvas, expSummaryValLines, expAmountColLeft, expenseColumns[4].width, currentY + 4.5f, Paint.Align.RIGHT, PdfTableRenderer.CELL_PAD_H, paint)
+            paint.color = Color.parseColor("#7DD3FC")
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 0.6f
+            canvas.drawRect(margin, currentY, margin + contentWidth, currentY + expSummaryH, paint)
+            currentY += expSummaryH + 14f
 
             // =========================================================================
-            // Section 5: BẢN KÊ THU QUỸ ĐOÀN (Nếu có nộp quỹ)
+            // Section 5: BẢN KÊ THU QUỸ ĐOÀN (Nếu có nộp quỹ, Total width = 523f)
             // =========================================================================
             if (funds.isNotEmpty()) {
-                checkPageBreak(50f + (funds.size * 20f))
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                paint.color = Color.parseColor("#0F172A")
-                paint.style = Paint.Style.FILL
-                paint.textSize = 10.5f
-                canvas.drawText(AppStrings.pdfSecFundLedger(funds.size, language), margin, currentY, paint)
-                currentY += 12f
-
-                // Fund Table Header
-                paint.color = Color.parseColor("#D97706") // Amber 600
-                paint.style = Paint.Style.FILL
-                canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 20f, paint)
-
-                paint.color = Color.WHITE
-                paint.textSize = 8.5f
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                canvas.drawText(AppStrings.pdfColNo(language), margin + 4f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColDate(language), margin + 26f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColContributor(language), margin + 110f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColContributedAmount(language, tripCurrency), margin + 260f, currentY + 13f, paint)
-                canvas.drawText(AppStrings.pdfColFundNote(language), margin + 380f, currentY + 13f, paint)
-                currentY += 20f
-
-                paint.typeface = Typeface.DEFAULT
-                funds.sortedBy { it.timestamp }.forEachIndexed { idx, fund ->
-                    checkPageBreak(18f)
-                    if (idx % 2 == 1) {
-                        paint.color = Color.parseColor("#FFFBEB")
-                        paint.style = Paint.Style.FILL
-                        canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 18f, paint)
-                    }
-
-                    paint.color = Color.parseColor("#1E293B")
-                    paint.style = Paint.Style.FILL
-                    paint.textSize = 8.5f
-                    canvas.drawText("${idx + 1}", margin + 4f, currentY + 12f, paint)
-                    canvas.drawText(localDateOnlyFormat.format(Date(fund.timestamp)), margin + 26f, currentY + 12f, paint)
-
-                    val memName = members.find { it.id == fund.memberId }?.name ?: AppStrings.pdfDefaultMember(language)
-                    canvas.drawText(memName.take(22), margin + 110f, currentY + 12f, paint)
-
-                    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    paint.color = Color.parseColor("#B45309")
-                    canvas.drawText(NumberFormatUtils.formatCurrency(fund.convertedAmount, tripCurrency), margin + 260f, currentY + 12f, paint)
-
-                    paint.typeface = Typeface.DEFAULT
-                    paint.color = Color.parseColor("#475569")
-                    val noteDisplay = if (fund.note.isNotBlank()) fund.note else AppStrings.pdfDefaultFundNote(language)
-                    canvas.drawText(noteDisplay.take(25), margin + 380f, currentY + 12f, paint)
-
-                    paint.color = Color.parseColor("#FEF3C7")
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = 0.5f
-                    canvas.drawLine(margin, currentY + 18f, margin + contentWidth, currentY + 18f, paint)
-                    currentY += 18f
+                val fundColumns = listOf(
+                    PdfTableColumn(AppStrings.pdfColNo(language), 32f, Paint.Align.CENTER),
+                    PdfTableColumn(AppStrings.pdfColDate(language), 72f, Paint.Align.CENTER),
+                    PdfTableColumn(AppStrings.pdfColContributor(language), 145f, Paint.Align.LEFT),
+                    PdfTableColumn(AppStrings.pdfColContributedAmount(language, tripCurrency), 114f, Paint.Align.RIGHT),
+                    PdfTableColumn(AppStrings.pdfColFundNote(language), 160f, Paint.Align.LEFT)
+                )
+                val (fundHeaderH, fundHeaderCells) = PdfTableRenderer.prepareHeader(fundColumns, measurePaint)
+                fun drawFundHeader() {
+                    PdfTableRenderer.drawHeader(
+                        canvas, fundColumns, fundHeaderCells, fundHeaderH,
+                        margin, currentY, Color.parseColor("#D97706"), paint
+                    )
+                    currentY += fundHeaderH
                 }
 
-                // Summary row of funds
-                checkPageBreak(20f)
+                drawSectionTitle(AppStrings.pdfSecFundLedger(funds.size, language), fundHeaderH + 24f)
+                drawFundHeader()
+
+                funds.sortedBy { it.timestamp }.forEachIndexed { idx, fund ->
+                    val memName = members.find { it.id == fund.memberId }?.name ?: AppStrings.pdfDefaultMember(language)
+                    val noteDisplay = if (fund.note.isNotBlank()) fund.note else AppStrings.pdfDefaultFundNote(language)
+
+                    val rowSegments = listOf(
+                        listOf(PdfCellSegment("${idx + 1}", textSize = 8f)),
+                        listOf(PdfCellSegment(localDateOnlyFormat.format(Date(fund.timestamp)), textSize = 8f)),
+                        listOf(PdfCellSegment(memName, textSize = 8f)),
+                        PdfTableRenderer.buildFundAmountSegments(fund, tripCurrency, language),
+                        listOf(PdfCellSegment(noteDisplay, textSize = 7.8f, color = Color.parseColor("#475569")))
+                    )
+                    val (rowH, wrappedCells) = PdfTableRenderer.prepareRow(fundColumns, rowSegments, measurePaint)
+                    checkPageBreak(rowH + 2f, onNewPage = { drawFundHeader() })
+                    PdfTableRenderer.drawRow(
+                        canvas = canvas,
+                        columns = fundColumns,
+                        wrappedCells = wrappedCells,
+                        rowHeight = rowH,
+                        margin = margin,
+                        topY = currentY,
+                        stripeBgColor = if (idx % 2 == 1) Color.parseColor("#FFFBEB") else null,
+                        borderColor = Color.parseColor("#FDE68A"),
+                        drawPaint = paint
+                    )
+                    currentY += rowH
+                }
+
+                // Summary row of funds (căn thẳng cột Số tiền nộp)
+                val fundLabelWidth = fundColumns[0].width + fundColumns[1].width + fundColumns[2].width
+                val fundAmountColLeft = margin + fundLabelWidth
+                val fundSummaryLabelLines = PdfTextWrapper.wrapSegments(
+                    listOf(PdfCellSegment(AppStrings.pdfTotalFundLabel(language), textSize = 8.3f, color = Color.parseColor("#B45309"), bold = true, lineHeight = 11f)),
+                    fundLabelWidth - (PdfTableRenderer.CELL_PAD_H * 2f),
+                    measurePaint
+                )
+                val fundSummaryValLines = PdfTextWrapper.wrapSegments(
+                    listOf(PdfCellSegment(NumberFormatUtils.formatCurrency(summary.totalFundCollected, tripCurrency), textSize = 8.5f, color = Color.parseColor("#B45309"), bold = true, lineHeight = 11f)),
+                    fundColumns[3].width - (PdfTableRenderer.CELL_PAD_H * 2f),
+                    measurePaint
+                )
+                val fundSummaryH = (maxOf(
+                    PdfTextWrapper.measureWrappedHeight(fundSummaryLabelLines),
+                    PdfTextWrapper.measureWrappedHeight(fundSummaryValLines)
+                ) + 9f).coerceAtLeast(20f)
+                checkPageBreak(fundSummaryH + 4f)
                 paint.color = Color.parseColor("#FEF3C7")
                 paint.style = Paint.Style.FILL
-                canvas.drawRect(margin, currentY, margin + contentWidth, currentY + 18f, paint)
-                paint.color = Color.parseColor("#B45309")
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                paint.textSize = 8.5f
-                canvas.drawText(AppStrings.pdfTotalFundLabel(language), margin + 110f, currentY + 12f, paint)
-                canvas.drawText(NumberFormatUtils.formatCurrency(summary.totalFundCollected, tripCurrency), margin + 260f, currentY + 12f, paint)
-                currentY += 28f
+                canvas.drawRect(margin, currentY, margin + contentWidth, currentY + fundSummaryH, paint)
+                PdfTextWrapper.drawWrappedCell(canvas, fundSummaryLabelLines, margin, fundLabelWidth, currentY + 4.5f, Paint.Align.RIGHT, PdfTableRenderer.CELL_PAD_H, paint)
+                PdfTextWrapper.drawWrappedCell(canvas, fundSummaryValLines, fundAmountColLeft, fundColumns[3].width, currentY + 4.5f, Paint.Align.RIGHT, PdfTableRenderer.CELL_PAD_H, paint)
+                paint.color = Color.parseColor("#FCD34D")
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 0.6f
+                canvas.drawRect(margin, currentY, margin + contentWidth, currentY + fundSummaryH, paint)
+                currentY += fundSummaryH + 14f
             }
 
             // Signatures area
@@ -614,34 +745,8 @@ object PdfReportExporter {
             // Page Number and disclaimer for last page
             drawFooter()
 
-            pdfDocument.finishPage(page)
-
-            // Write PDF to cache directory
-            val reportsDir = File(context.cacheDir, "reports").apply { if (!exists()) mkdirs() }
-            val sanitizeTripTitle = sanitizeTitleForFileName(trip?.title)
-            val prefix = if (language == AppLanguage.VI) "BaoCaoQuyetToan" else "SettlementReport"
-            val pdfFile = File(reportsDir, "${prefix}_${sanitizeTripTitle}_${System.currentTimeMillis()}.pdf")
-            
-            FileOutputStream(pdfFile).use { fos ->
-                pdfDocument.writeTo(fos)
-                fos.flush()
-            }
-
-            sharePdfFile(context, pdfFile, tripTitle, language)
-            pdfFile
-        } catch (e: Exception) {
-            android.util.Log.e("PdfReportExporter", "Lỗi xuất file PDF: ${e.javaClass.simpleName}")
-            try {
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    Toast.makeText(context, AppStrings.pdfExportErrorToast(language), Toast.LENGTH_LONG).show()
-                }
-            } catch (_: Throwable) {}
-            null
-        } finally {
-            try {
-                pdfDocument?.close()
-            } catch (_: Throwable) {}
-        }
+            onFinishPage()
+            return pageNumber
     }
 
     private fun sharePdfFile(context: Context, file: File, tripTitle: String, lang: AppLanguage) {
@@ -849,6 +954,15 @@ fun AppStrings.pdfColReceiver(lang: AppLanguage) =
 
 fun AppStrings.pdfColAmount(lang: AppLanguage, currency: String = "VND") =
     if (lang == AppLanguage.VI) "Số tiền ($currency)" else "Amount ($currency)"
+
+fun AppStrings.pdfColExpenseAmount(lang: AppLanguage, currency: String = "VND") =
+    if (lang == AppLanguage.VI) "Số tiền ($currency / Gốc)" else "Amount ($currency / Orig.)"
+
+fun AppStrings.pdfExpenseOriginalAmount(formattedAmount: String, currency: String, lang: AppLanguage) =
+    if (lang == AppLanguage.VI) "Gốc: $formattedAmount ($currency)" else "Orig: $formattedAmount ($currency)"
+
+fun AppStrings.pdfExpenseRateHint(formattedRate: String, lang: AppLanguage) =
+    if (lang == AppLanguage.VI) "TG: $formattedRate" else "Rate: $formattedRate"
 
 fun AppStrings.pdfColAuditNote(lang: AppLanguage) =
     if (lang == AppLanguage.VI) "Nội dung đối soát" else "Audit Note"

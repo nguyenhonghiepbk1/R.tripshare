@@ -47,13 +47,17 @@ Mọi quy tắc tiền tệ tập trung tại **Single Source of Truth**: `domai
 | **Tiền tệ tròn đồng** (`ZERO_DECIMAL_CURRENCIES`) | `VND`, `THB`, `JPY`, `CNY`, `KRW`, `IDR` | `0` | `1L` | `≤ 1` đơn vị tiền tệ |
 | **Tiền tệ 2 chữ số thập phân** | `USD`, `EUR`, `SGD`, `GBP`, `AUD` (và tiền tệ khác) | `2` | `100L` (cents) | `≤ 0,01` đơn vị tiền tệ |
 
-### 2.2. Cách lưu trữ & hiển thị
+### 2.2. Cách lưu trữ, nhập liệu & hiển thị (Quy ước số kiểu Pháp)
+- **Quy ước số thống nhất kiểu Pháp (toàn ứng dụng):**
+  - **Dấu thập phân:** **CHỈ dùng dấu phẩy (`,`)** để phân cách phần nguyên và phần thập phân (ví dụ: `12,50`, `1,08`, `100,0%`); tuyệt đối không dùng dấu chấm (`.`).
+  - **Phân cách hàng nghìn:** dùng **khoảng trắng** (`1 500`, `25 450`, `1 500 000`).
+  - `FinancialInputValidator` (`parseAmount`, `parseRate`, `parseNonNegativeDecimal`) từ chối dấu chấm (`.`) ở mọi ô nhập liệu và từ chối dấu phẩy (`,`) ở các tiền tệ tròn đồng.
 - **Lưu trữ trong Room (`Long`):** Các trường số tiền quy đổi (`convertedTotalAmount`, `ExpenseSplitEntity.amount`, `FundContributionEntity.amount`/`convertedAmount`, `SettlementTransferEntity.amount`/`completedAmount`, tổng kết trong `SettlementSnapshotEntity`) đều lưu theo **đơn vị nhỏ nhất (`minor units`)**:
-  - Ví dụ với `VND` / `IDR`: `150.000` lưu là `150000L`.
-  - Ví dụ với `USD`: `$10.50` lưu là `1050L`.
+  - Ví dụ với `VND` / `IDR`: `150 000` lưu là `150000L`.
+  - Ví dụ với `USD`: `$10,50` lưu là `1050L`.
 - **Chuyển đổi an toàn:** Luôn dùng `SupportedCurrencies.toMinorUnits(amount, currency)`, `SupportedCurrencies.fromMinorUnits(minorUnits, currency)` và `FinancialInputValidator.convertToBaseUnits(amount, rate, baseCurrency)` (dùng `BigDecimal` + `RoundingMode.HALF_UP`, tránh sai số dấu phẩy động IEEE-754).
-- **Hiển thị:** Luôn gọi `NumberFormatUtils.formatCurrency(amount, currency)` trong `ui/components/UiComponents.kt`. Hàm tự nhận biết tiền tệ 0 số thập phân hay 2 số thập phân để định dạng ký hiệu tương ứng (`đ`, `Rp`, `฿`, `¥`, `₩`, `$`, `€`, `£`, `S$`, `A$`).
-- **Tỷ giá mặc định tương đối:** Dùng `DefaultExchangeRates.getDefaultRateForBase(currency, baseCurrency)` khi một chuyến đi chưa có bản ghi tỷ giá riêng cho loại tiền đó.
+- **Hiển thị:** Luôn gọi `NumberFormatUtils.formatCurrency(amount, currency)`, `formatRate(rate)`, `formatEditableDecimal(value)` và `formatFixedDecimal(value, digits)` trong `ui/components/UiComponents.kt`. Hàm sử dụng `Locale.FRANCE` với khoảng trắng phân cách hàng nghìn và dấu phẩy cho phần thập phân (`50 000 đ`, `Rp 150 000`, `$1 234,50`, `25 450`, `1,08`).
+- **Tỷ giá mặc định tương đối (chỉ mang tính tham khảo):** Dùng `DefaultExchangeRates.getDefaultRateForBase(currency, baseCurrency)` khi một chuyến đi chưa có bản ghi tỷ giá riêng; người dùng nên tự cập nhật theo tỷ giá thực tế.
 
 ### 2.3. Thuật toán phân bổ & bù trừ (`domain/engine/Engines.kt`)
 1. **Chia đều (`SplitCalculator.calculateEqualSplit`):**
@@ -61,7 +65,7 @@ Mọi quy tắc tiền tệ tập trung tại **Single Source of Truth**: `domai
    - Phân bổ `+1L` cho `remainder` thành viên đầu tiên tính xoay vòng từ `priorityIndex` (ưu tiên người chi trả).
    - **Bất biến:** Tổng các phần chia luôn bằng chính xác `totalMinor` và `max - min ≤ 1L` (tức `≤ 1` đồng hoặc `≤ 0,01` USD/EUR).
 2. **Chia theo tỷ lệ (`SplitCalculator.calculateRatioSplit`):**
-   - Chấp nhận dung sai tổng tỷ lệ `|sum - 100.0| ≤ 0.015` (xử lý các trường hợp như `33.33 × 3 = 99.99`).
+   - Chấp nhận dung sai tổng tỷ lệ `|sum - 100,0| ≤ 0,015` (xử lý các trường hợp như `33,33 × 3 = 99,99`).
    - Sử dụng phương pháp **Hamilton Largest-Remainder** bằng `BigDecimal`, đảm bảo phần dư được gán cho các thành viên có phần lẻ lớn nhất và không gây sai lệch bất thường.
 3. **Bù trừ công nợ tối ưu (`SettlementEngine.calculateSettlement`):**
    - Khớp tham lam chủ nợ lớn nhất với con nợ lớn nhất để tối thiểu hóa số giao dịch chuyển khoản.
@@ -106,7 +110,7 @@ Mọi quy tắc tiền tệ tập trung tại **Single Source of Truth**: `domai
 - **Tương thích ngược tự động (`upgradeBackupDataSchema`):**
   - Bản sao lưu cũ (`< v7`) thiếu `completedAmount` vẫn nhập thành công (những dòng thiếu `completedAmount` được coi là chưa chuyển).
   - Bản sao lưu `< v8` của các đoàn dùng tiền tệ 2 chữ số thập phân tự động được nhân `× 100L` khi nạp vào schema `v8`.
-- **Mã hóa tùy chọn (`BackupCryptoUtils.kt`):** AES-256-GCM với khóa dẫn xuất từ mật khẩu người dùng bằng PBKDF2-HMAC-SHA256 (`600.000` vòng lặp).
+- **Mã hóa tùy chọn (`BackupCryptoUtils.kt`):** AES-256-GCM với khóa dẫn xuất từ mật khẩu người dùng bằng PBKDF2-HMAC-SHA256 (`600 000` vòng lặp).
 
 ### 4.2. Xuất Báo Cáo (`domain/export/`)
 - **Excel (`.xlsx`):** `XlsxWriter.kt` tự sinh tệp OpenXML 5 sheet không phụ thuộc Apache POI nặng nề, tích hợp đầy đủ:

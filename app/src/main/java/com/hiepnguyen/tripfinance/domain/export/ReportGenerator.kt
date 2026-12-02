@@ -203,7 +203,7 @@ object ReportGenerator {
             val pct = if (summary.totalExpenses > 0) (sum * 100.0 / summary.totalExpenses) else 0.0
             val catLabel = AppStrings.getCategoryName(cat, lang)
             val suffix = if (isVi) "khoản" else "items"
-            appendLine(String.format("  • %-20s: %15s (%4.1f%%) - %d %s", catLabel, NumberFormatUtils.formatCurrency(sum, tripCurrency), pct, list.size, suffix))
+            appendLine(String.format(Locale.FRANCE, "  • %-20s: %15s (%4.1f%%) - %d %s", catLabel, NumberFormatUtils.formatCurrency(sum, tripCurrency), pct, list.size, suffix))
         }
         appendLine()
         appendLine(

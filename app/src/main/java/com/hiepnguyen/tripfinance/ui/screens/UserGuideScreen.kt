@@ -169,7 +169,7 @@ fun UserGuideScreen(
                     "Enter expense title (e.g. 'Team Dinner', 'Airport Taxi') and pick a category.",
                     "Choose Payer: 'Paid from Group Fund' OR select the specific member who paid on behalf.",
                     "Enter Amount and Currency (VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD, IDR).",
-                    "Choose Split Method: 'Equal to all', 'Selected participants', 'By ratio %', or 'Custom amounts'. Equal splits guarantee members differ by at most 1 unit (zero-decimal currencies) or 0.01 (2-decimal currencies).",
+                    "Choose Split Method: 'Equal to all', 'Selected participants', 'By ratio %', or 'Custom amounts'. Equal splits guarantee members differ by at most 1 unit (zero-decimal currencies) or 0,01 (2-decimal currencies).",
                     "Tap 'Save Expense'. Balances update automatically in real time!"
                 ),
                 tipsVi = "Khi chọn 'Chia cho người được chọn', bạn có thể tích/bỏ tích tên ai tham gia bữa ăn/chuyến đi đó để chia công bằng tuyệt đối.",
@@ -237,14 +237,14 @@ fun UserGuideScreen(
                 summaryEn = "Ideal for overseas trips with preloaded rates and currency-aware rounding.",
                 stepsVi = listOf(
                     "Vào tab 'Thành viên' (Settings), cuộn xuống phần 'Bảng Tỷ Giá Quy Đổi Ngoại Tệ'.",
-                    "Ứng dụng hỗ trợ 11 loại tiền tệ với tỷ giá tham khảo cài sẵn: VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD và IDR (Rupiah Indonesia).",
-                    "Quy tắc làm tròn: VND, THB, JPY, CNY, KRW, IDR làm tròn đến đơn vị đồng; các đồng tiền khác (USD, EUR, SGD, GBP, AUD...) làm tròn đến 2 chữ số sau dấu phẩy.",
+                    "Ứng dụng hỗ trợ 11 loại tiền tệ với tỷ giá mặc định chỉ mang tính tham khảo: VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD và IDR (Rupiah Indonesia). Người dùng nên tự cập nhật theo tỷ giá thực tế của chuyến đi.",
+                    "Quy tắc định dạng & làm tròn theo kiểu Pháp: chỉ dùng dấu phẩy (,) phân cách phần nguyên và phần thập phân (VD: 12,50 hoặc 1,08), dùng khoảng trắng cho hàng nghìn (VD: 1 500). VND, THB, JPY, CNY, KRW, IDR làm tròn đến đơn vị đồng; các ngoại tệ khác làm tròn 2 chữ số sau dấu phẩy.",
                     "Bạn có thể nhấn nút 'Sửa' để chọn bất kỳ loại tiền nào và cập nhật tỷ giá thực tế theo biên lai đổi tiền hoặc thẻ tín dụng."
                 ),
                 stepsEn = listOf(
                     "Go to 'Members & Settings' tab and scroll to 'Currency Exchange Rates'.",
-                    "Supports 11 currencies with preloaded reference rates: VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD, and IDR (Indonesian Rupiah).",
-                    "Rounding rules: VND, THB, JPY, CNY, KRW, and IDR round to whole units; other currencies (USD, EUR, SGD, GBP, AUD...) round to 2 decimal places.",
+                    "Supports 11 currencies with reference-only default rates: VND, USD, EUR, JPY, KRW, THB, SGD, CNY, GBP, AUD, and IDR (Indonesian Rupiah). Please update rates to match your actual trip exchange rates.",
+                    "French number & rounding rules: use only a comma (,) as the decimal separator (e.g. 12,50 or 1,08) and spaces for thousands (e.g. 1 500). VND, THB, JPY, CNY, KRW, and IDR round to whole units; other currencies round to 2 decimal places.",
                     "Tap 'Edit' to pick any currency and adjust the rate according to your actual exchange receipt or credit card statement."
                 ),
                 tipsVi = "Bạn có thể gõ đè tỷ giá trực tiếp ngay trong bảng nhập chi tiêu nếu một giao dịch có tỷ giá riêng.",

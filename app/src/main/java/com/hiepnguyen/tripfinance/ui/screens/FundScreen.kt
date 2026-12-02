@@ -425,9 +425,10 @@ fun AddFundContributionDialog(
                     }
                 }
 
+                val isZeroDecimalBase = SupportedCurrencies.isZeroDecimalCurrency(baseCurrency)
                 OutlinedTextField(
                     value = amountText,
-                    onValueChange = { if (it.all { c -> c.isDigit() || c == '.' || c == ',' || c == ' ' }) amountText = it },
+                    onValueChange = { if (it.all { c -> c.isDigit() || c == '.' || c == ',' || c == ' ' || c == '\u00A0' || c == '\u202F' }) amountText = it },
                     isError = amountText.isNotEmpty() && !isAmountValid,
                     supportingText = {
                         if (amountText.isNotEmpty() && amountValidation is AmountValidationResult.Error) {
@@ -435,8 +436,9 @@ fun AddFundContributionDialog(
                         }
                     },
                     label = { Text(AppStrings.amountContributedLabel(baseCurrency, lang)) },
+                    placeholder = { Text(if (isZeroDecimalBase) "0" else "0,00") },
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = if (SupportedCurrencies.isZeroDecimalCurrency(baseCurrency)) KeyboardType.Number else KeyboardType.Decimal,
+                        keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next
                     ),
                     modifier = Modifier

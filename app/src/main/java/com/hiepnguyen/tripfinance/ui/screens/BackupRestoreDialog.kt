@@ -346,7 +346,7 @@ fun BackupRestoreDialog(
                                         }
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "$modifiedDate • ${String.format(Locale.US, "%.1f KB", fileSizeKb)}",
+                                            text = "$modifiedDate • ${com.hiepnguyen.tripfinance.ui.components.NumberFormatUtils.formatFixedDecimal(fileSizeKb, 1)} KB",
                                             fontSize = 11.sp,
                                             color = Color(0xFF64748B)
                                         )

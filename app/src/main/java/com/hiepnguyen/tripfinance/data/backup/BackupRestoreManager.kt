@@ -585,8 +585,8 @@ object BackupRestoreManager {
 
     /**
      * Nâng cấp dữ liệu backup từ schemaVersion < 8 lên schema v8:
-     * Với các đoàn có tiền tệ 2 chữ số thập phân (không thuộc VND, THB, JPY, CNY, KRW),
-     * quy đổi các cột số nguyên sang minor units (* 100).
+     * Với các đoàn có tiền tệ 2 chữ số thập phân (không thuộc VND, THB, JPY, CNY, KRW, IDR),
+     * quy đổi các cột số nguyên và các trường số tiền trong settlementJson sang minor units (* 100).
      */
     fun upgradeBackupDataSchema(raw: BackupData): BackupData {
         if (raw.metadata.schemaVersion >= 8) return raw
@@ -637,7 +637,8 @@ object BackupRestoreManager {
                     totalExpenses = safeScaleMinor(sn.totalExpenses, 100L),
                     totalFundCollected = safeScaleMinor(sn.totalFundCollected, 100L),
                     totalFundSpent = safeScaleMinor(sn.totalFundSpent, 100L),
-                    remainingFund = safeScaleMinor(sn.remainingFund, 100L)
+                    remainingFund = safeScaleMinor(sn.remainingFund, 100L),
+                    settlementJson = com.hiepnguyen.tripfinance.data.db.AppDatabase.scaleSettlementSnapshotJson(sn.settlementJson, 100L)
                 )
             } else sn
         }

@@ -29,9 +29,10 @@ TripFinance được xây dựng trên triết lý **"Privacy-by-Design" (Bảo 
 - **100% Cục bộ trên máy:** Tính năng phân tích chi tiêu hoạt động hoàn toàn bằng thuật toán nội bộ trên thiết bị (`LocalSpendingAdvisor`), chạy ngoại tuyến 100%, không cần kết nối mạng và không gửi dữ liệu ra ngoài.
 - **Xử lý trên thiết bị:** Việc đối soát số liệu, phân loại chi phí theo danh mục và đánh giá số dư quỹ đoàn được thực hiện trực tiếp trên vi xử lý của điện thoại.
 
-### 2.3. Quyền Thiết Bị & Khai Báo Hệ Thống
-- **Không yêu cầu quyền INTERNET:** Ứng dụng hoàn toàn không khai báo và không yêu cầu quyền `android.permission.INTERNET` trong tệp `AndroidManifest.xml`. Ứng dụng không thể kết nối mạng dưới bất kỳ hình thức nào.
-- **Không yêu cầu quyền đọc/ghi bộ nhớ ngoài diện rộng:** Ứng dụng không sử dụng `READ_EXTERNAL_STORAGE` hay `WRITE_EXTERNAL_STORAGE`. Khi người dùng chủ động xuất báo cáo (Excel `.xlsx`, tài liệu PDF hoặc văn bản tóm tắt), tệp được tạo trong thư mục bộ nhớ tạm bảo mật của ứng dụng và chia sẻ qua cơ chế an toàn tiêu chuẩn của hệ điều hành Android (`androidx.core.content.FileProvider`).
+### 2.3. Quyền Thiết Bị, Khai Báo Hệ Thống & Xuất Dữ Liệu
+- **Không khai báo quyền INTERNET:** Ứng dụng không khai báo quyền `android.permission.INTERNET` trong tệp `AndroidManifest.xml`.
+- **Không yêu cầu quyền đọc/ghi bộ nhớ ngoài diện rộng:** Ứng dụng không sử dụng `READ_EXTERNAL_STORAGE` hay `WRITE_EXTERNAL_STORAGE`. Khi người dùng chủ động xuất báo cáo (Excel `.xlsx`, tài liệu PDF hoặc văn bản tóm tắt) hoặc sao lưu JSON, tệp được tạo trong thư mục bộ nhớ tạm bảo mật của ứng dụng và chia sẻ qua cơ chế an toàn tiêu chuẩn của hệ điều hành Android (`androidx.core.content.FileProvider`).
+- **Chia sẻ dữ liệu theo lựa chọn của người dùng:** Khi bạn chủ động xuất báo cáo hoặc tệp sao lưu rồi gửi/tải lên qua ứng dụng khác (như ứng dụng nhắn tin, email hoặc dịch vụ lưu trữ đám mây), dữ liệu trong tệp xuất đó sẽ rời khỏi thiết bị theo lựa chọn của bạn và chịu sự điều chỉnh bởi chính sách quyền riêng tư của ứng dụng hoặc dịch vụ bên thứ ba mà bạn sử dụng.
 
 ---
 
@@ -95,9 +96,10 @@ TripFinance is built upon a strict **Privacy-by-Design** architecture: the app o
 - **100% On-Device:** The built-in spending analysis feature operates entirely using local algorithms on the device (`LocalSpendingAdvisor`), functioning 100% offline without any internet connection.
 - **On-Device Computation:** Financial reconciliations, category aggregations, and fund balance calculations are executed entirely on your device's processor.
 
-### 2.3. System Permissions & Declarations
-- **No INTERNET Permission:** The app does not declare or request the `android.permission.INTERNET` permission in its `AndroidManifest.xml`. It cannot establish internet connections under any circumstance.
-- **No Broad Storage Permissions:** The app does not request `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE`. When you choose to export financial reports (Excel `.xlsx`, PDF documents, or summary text), files are generated within the app's secure cache directory and shared via standard Android `androidx.core.content.FileProvider`.
+### 2.3. System Permissions, Declarations & User Exports
+- **No INTERNET Permission:** The app does not declare the `android.permission.INTERNET` permission in its `AndroidManifest.xml`.
+- **No Broad Storage Permissions:** The app does not request `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE`. When you choose to export financial reports (Excel `.xlsx`, PDF documents, or summary text) or JSON backups, files are generated within the app's secure cache directory and shared via standard Android `androidx.core.content.FileProvider`.
+- **User-Initiated Sharing:** When you intentionally export a report or backup file and send or upload it through another app (such as messaging apps, email, or cloud storage), that exported data leaves your device by your choice and becomes subject to the privacy policy of the third-party app or service you select.
 
 ---
 

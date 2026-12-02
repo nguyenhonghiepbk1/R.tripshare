@@ -1,6 +1,6 @@
 TripFinance v27.0:
-• Bổ sung đồng tiền Indonesia (IDR - Rp) kèm tỷ giá mặc định và làm tròn đơn vị đồng.
-• Sửa lỗi chọn thành viên nộp quỹ đoàn: hiển thị đầy đủ tên và tự xuống dòng cho đoàn đông người.
-• Chuẩn hóa làm tròn (VND/THB/JPY/CNY/KRW/IDR tròn đồng; tiền khác 2 số thập phân) và chia đều sai lệch tối đa 1 đơn vị nhỏ nhất.
-• Gắn dấu "Đã chuyển" theo số tiền thực tế khi đã khóa sổ.
-• Hoàn thiện song ngữ Việt - Anh và chống gãy dòng thanh điều hướng.
+• Nâng cấp cách lưu tiền ngoại tệ 2 chữ số thập phân; dữ liệu cũ được chuyển đổi tự động.
+• Bổ sung đồng tiền Indonesia (IDR - Rp) kèm tỷ giá tham khảo và làm tròn đơn vị đồng.
+• Sửa lỗi chọn thành viên nộp quỹ đoàn: hiển thị đủ tên, tự xuống dòng cho đoàn đông người.
+• Thống nhất nhập & hiển thị số theo kiểu Pháp (chỉ dùng dấu phẩy cho phần thập phân).
+• Gắn dấu "Đã chuyển" theo đúng số tiền gợi ý khi khóa sổ; hoàn thiện song ngữ Việt - Anh.

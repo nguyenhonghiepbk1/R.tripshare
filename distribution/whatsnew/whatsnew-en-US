@@ -1,6 +1,0 @@
-TripFinance v27.0:
-• Added Indonesian Rupiah (IDR - Rp) with default exchange rates and whole-unit rounding.
-• Fixed group fund member picker: shows full names wrapping neatly for large groups.
-• Standardized currency precision (whole units for VND/THB/JPY/CNY/KRW/IDR; 2 decimals for others) and fair equal splits.
-• Amount-bound "Transferred" checkmarks available once settlement is locked.
-• Full VI/EN bilingual support and single-line adaptive bars across phone sizes.

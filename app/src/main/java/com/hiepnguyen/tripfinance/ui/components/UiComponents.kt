@@ -48,24 +48,32 @@ import com.hiepnguyen.tripfinance.ui.locale.AppStrings
 import com.hiepnguyen.tripfinance.ui.locale.LocalAppLanguage
 
 object NumberFormatUtils {
-    private val symbols = DecimalFormatSymbols(Locale.getDefault()).apply {
-        groupingSeparator = '.'
+    private val frenchSymbols = DecimalFormatSymbols(Locale.FRANCE).apply {
+        groupingSeparator = ' '
         decimalSeparator = ','
     }
-    private val formatter = DecimalFormat("#,###", symbols).apply {
-        roundingMode = RoundingMode.HALF_UP
+    private val integerFormatter = ThreadLocal.withInitial {
+        DecimalFormat("#,##0", frenchSymbols).apply {
+            roundingMode = RoundingMode.HALF_UP
+        }
     }
-    private val decimalFormatter = DecimalFormat("#,##0.##", symbols).apply {
-        roundingMode = RoundingMode.HALF_UP
+    private val decimalFormatter = ThreadLocal.withInitial {
+        DecimalFormat("#,##0.##", frenchSymbols).apply {
+            roundingMode = RoundingMode.HALF_UP
+        }
     }
 
+    private fun formatInt(value: Long): String = integerFormatter.get()!!.format(value)
+
+    private fun formatDec(value: Double): String = decimalFormatter.get()!!.format(value)
+
     fun formatVnd(amount: Long): String {
-        return "${formatter.format(amount)} đ"
+        return "${formatInt(amount)} đ"
     }
 
     fun formatVnd(amount: Double): String {
         val rounded = SupportedCurrencies.roundAmountForCurrency(amount, "VND").toLong()
-        return "${formatter.format(rounded)} đ"
+        return "${formatInt(rounded)} đ"
     }
 
     fun formatCurrency(amount: Long, currency: String): String {
@@ -74,13 +82,13 @@ object NumberFormatUtils {
             return formatCurrency(SupportedCurrencies.fromMinorUnits(amount, curr), currency)
         }
         return when (curr) {
-            "VND" -> "${formatter.format(amount)} đ"
-            "JPY" -> "¥${formatter.format(amount)}"
-            "KRW" -> "₩${formatter.format(amount)}"
-            "THB" -> "${formatter.format(amount)} ฿"
-            "CNY" -> "${formatter.format(amount)} ¥"
-            "IDR" -> "Rp ${formatter.format(amount)}"
-            else -> "${formatter.format(amount)} $currency"
+            "VND" -> "${formatInt(amount)} đ"
+            "JPY" -> "¥${formatInt(amount)}"
+            "KRW" -> "₩${formatInt(amount)}"
+            "THB" -> "${formatInt(amount)} ฿"
+            "CNY" -> "${formatInt(amount)} ¥"
+            "IDR" -> "Rp ${formatInt(amount)}"
+            else -> "${formatInt(amount)} $currency"
         }
     }
 
@@ -90,23 +98,93 @@ object NumberFormatUtils {
         if (SupportedCurrencies.isZeroDecimalCurrency(curr)) {
             val intVal = rounded.toLong()
             return when (curr) {
-                "VND" -> "${formatter.format(intVal)} đ"
-                "JPY" -> "¥${formatter.format(intVal)}"
-                "KRW" -> "₩${formatter.format(intVal)}"
-                "THB" -> "${formatter.format(intVal)} ฿"
-                "CNY" -> "${formatter.format(intVal)} ¥"
-                "IDR" -> "Rp ${formatter.format(intVal)}"
-                else -> "${formatter.format(intVal)} $currency"
+                "VND" -> "${formatInt(intVal)} đ"
+                "JPY" -> "¥${formatInt(intVal)}"
+                "KRW" -> "₩${formatInt(intVal)}"
+                "THB" -> "${formatInt(intVal)} ฿"
+                "CNY" -> "${formatInt(intVal)} ¥"
+                "IDR" -> "Rp ${formatInt(intVal)}"
+                else -> "${formatInt(intVal)} $currency"
             }
         }
         return when (curr) {
-            "USD" -> "$${decimalFormatter.format(rounded)}"
-            "EUR" -> "€${decimalFormatter.format(rounded)}"
-            "GBP" -> "£${decimalFormatter.format(rounded)}"
-            "SGD" -> "S$${decimalFormatter.format(rounded)}"
-            "AUD" -> "A$${decimalFormatter.format(rounded)}"
-            else -> "${decimalFormatter.format(rounded)} $currency"
+            "USD" -> "$${formatDec(rounded)}"
+            "EUR" -> "€${formatDec(rounded)}"
+            "GBP" -> "£${formatDec(rounded)}"
+            "SGD" -> "S$${formatDec(rounded)}"
+            "AUD" -> "A$${formatDec(rounded)}"
+            else -> "${formatDec(rounded)} $currency"
         }
+    }
+
+    /**
+     * Định dạng tỷ giá hiển thị theo chuẩn Pháp: khoảng trắng phân cách hàng nghìn,
+     * chỉ dùng dấu phẩy (,) phân cách phần nguyên và phần thập phân, không ký hiệu khoa học.
+     */
+    fun formatRate(rate: Double): String {
+        if (!rate.isFinite() || rate.isNaN()) return "0"
+        val plain = java.math.BigDecimal.valueOf(rate).stripTrailingZeros().toPlainString()
+        val parts = plain.split('.')
+        val intPart = parts[0]
+        val groupedInt = groupFrenchInteger(intPart)
+        return if (parts.size == 2 && parts[1].isNotEmpty()) {
+            "$groupedInt,${parts[1]}"
+        } else {
+            groupedInt
+        }
+    }
+
+    /**
+     * Định dạng số thập phân gọn để điền sẵn vào ô nhập liệu theo quy tắc Pháp
+     * (chỉ dùng dấu phẩy cho phần thập phân, không dùng dấu chấm hay ký hiệu khoa học).
+     */
+    fun formatEditableDecimal(value: Double): String {
+        if (!value.isFinite() || value.isNaN()) return "0"
+        val bd = java.math.BigDecimal.valueOf(value).stripTrailingZeros()
+        val plain = if (bd.compareTo(java.math.BigDecimal.ZERO) == 0) "0" else bd.toPlainString()
+        return plain.replace('.', ',')
+    }
+
+    /**
+     * Định dạng số tiền lưu dạng minor units thành chuỗi điền sẵn vào ô nhập liệu kiểu Pháp.
+     */
+    fun formatEditableMinorAmount(minorUnits: Long, currency: String): String {
+        if (minorUnits == 0L) return "0"
+        return if (SupportedCurrencies.isZeroDecimalCurrency(currency)) {
+            minorUnits.toString()
+        } else {
+            java.math.BigDecimal.valueOf(minorUnits, 2)
+                .stripTrailingZeros()
+                .toPlainString()
+                .replace('.', ',')
+        }
+    }
+
+    /**
+     * Định dạng số thập phân cố định chữ số sau dấu phẩy theo chuẩn Pháp (VD: 100,0; 33,3; 12,5).
+     */
+    fun formatFixedDecimal(value: Double, fractionDigits: Int = 1): String {
+        val safe = if (!value.isFinite() || value.isNaN()) 0.0 else value
+        return String.format(Locale.FRANCE, "%.${fractionDigits}f", safe)
+    }
+
+    private fun groupFrenchInteger(rawInt: String): String {
+        val negative = rawInt.startsWith("-")
+        val digits = if (negative) rawInt.substring(1) else rawInt
+        if (digits.length <= 3) return rawInt
+        val sb = StringBuilder()
+        val firstLen = digits.length % 3
+        if (firstLen > 0) {
+            sb.append(digits.substring(0, firstLen))
+            if (digits.length > firstLen) sb.append(' ')
+        }
+        var i = firstLen
+        while (i < digits.length) {
+            sb.append(digits.substring(i, i + 3))
+            if (i + 3 < digits.length) sb.append(' ')
+            i += 3
+        }
+        return if (negative) "-$sb" else sb.toString()
     }
 }
 

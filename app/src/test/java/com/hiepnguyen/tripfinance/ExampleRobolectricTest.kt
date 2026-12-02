@@ -431,29 +431,38 @@ class ExampleRobolectricTest {
 
     @Test
     fun `financial input validator parses VND and foreign currency correctly`() {
-        // 1. Kiểm tra VND với dấu phân cách hàng nghìn kiểu Việt Nam: 1.500 -> 1500 VND (Không được hiểu là 1.5 VND)
-        val res1 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500", "VND")
+        // 1. Kiểm tra VND với dấu phân cách hàng nghìn theo kiểu Pháp (khoảng trắng): 1 500 -> 1500 VND
+        val res1 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1 500", "VND")
         assertTrue(res1 is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
         assertEquals(1500.0, (res1 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-        val res2 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("25.450", "VND")
+        val res2 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("25 450", "VND")
         assertTrue(res2 is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
         assertEquals(25450.0, (res2 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-        val res3 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500.000", "VND")
+        val res3 = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1 500 000", "VND")
         assertTrue(res3 is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
         assertEquals(1500000.0, (res3 as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 
-        // 2. Tỷ giá nhập sai như "abc" phải báo lỗi, KHÔNG được âm thầm thay bằng 1.0
+        // Dấu chấm bị từ chối theo quy tắc kiểu Pháp
+        assertTrue(com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("1.500", "VND") is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+
+        // 2. Tỷ giá nhập sai như "abc" hoặc dùng dấu chấm phải báo lỗi, KHÔNG được âm thầm thay bằng 1.0
         val rateBad = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("abc", "USD")
         assertTrue("Tỷ giá 'abc' phải trả về lỗi", rateBad is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Error)
 
-        val rateGood = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("25450", "USD")
+        val rateDotBad = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("25.450", "USD")
+        assertTrue("Tỷ giá dùng dấu chấm phải trả về lỗi", rateDotBad is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Error)
+
+        val rateGood = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseRate("25 450", "USD")
         assertTrue(rateGood is com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success)
         assertEquals(25450.0, (rateGood as com.hiepnguyen.tripfinance.domain.model.RateValidationResult.Success).rate, 0.001)
 
-        // 3. Ngoại tệ với số thập phân hợp lệ: 12.50 USD
-        val usdRes = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12.50", "USD")
+        // 3. Ngoại tệ với số thập phân kiểu Pháp hợp lệ: 12,50 USD; từ chối 12.50 USD
+        val usdDotErr = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12.50", "USD")
+        assertTrue(usdDotErr is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Error)
+
+        val usdRes = com.hiepnguyen.tripfinance.domain.model.FinancialInputValidator.parseAmount("12,50", "USD")
         assertTrue(usdRes is com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success)
         assertEquals(12.50, (usdRes as com.hiepnguyen.tripfinance.domain.model.AmountValidationResult.Success).amount, 0.001)
 

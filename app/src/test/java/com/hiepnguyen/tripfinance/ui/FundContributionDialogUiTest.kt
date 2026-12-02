@@ -162,12 +162,20 @@ class FundContributionDialogUiTest {
 
         composeTestRule.onNodeWithText("Thành Viên Số 18", useUnmergedTree = true).assertExists()
 
-        // Scroll to amount input and enter $25.50 -> 2550 minor units
+        // Scroll to amount input: dot decimal must be rejected under French convention
         composeTestRule.onNodeWithTag("fund_amount_input")
             .performScrollTo()
             .performTextInput("25.50")
 
         composeTestRule.onNodeWithTag("save_fund_button")
+            .assertIsNotEnabled()
+
+        // Replace with French comma decimal 25,50 -> 2550 minor units
+        composeTestRule.onNodeWithTag("fund_amount_input")
+            .performTextReplacement("25,50")
+
+        composeTestRule.onNodeWithTag("save_fund_button")
+            .assertIsEnabled()
             .performClick()
 
         assertEquals("m18", savedMemberId)

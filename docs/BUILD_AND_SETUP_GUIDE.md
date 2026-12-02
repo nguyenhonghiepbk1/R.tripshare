@@ -52,23 +52,23 @@ Mọi phiên bản thư viện được quản lý tập trung trong `gradle/lib
 
 ### 3.2. Các lệnh biên dịch tiêu chuẩn
 
-> **Lưu ý:** Trong môi trường cloud/container không có Gradle Wrapper, dùng trực tiếp lệnh `gradle` (trên máy cá nhân có wrapper có thể dùng `./gradlew`).
+> **Lưu ý:** Dự án tích hợp sẵn Gradle Wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` khớp `gradle-wrapper.properties`). Sử dụng `./gradlew` trên Linux/macOS (hoặc `gradlew.bat` trên Windows).
 
 - **Biên dịch bản Debug APK (phục vụ kiểm thử nhanh):**
   ```bash
-  gradle :app:assembleDebug
+  ./gradlew :app:assembleDebug
   ```
   Đầu ra: `app/build/outputs/apk/debug/app-debug.apk`
 
 - **Biên dịch bản Release APK (bật R8 minify + shrinkResources):**
   ```bash
-  gradle :app:assembleRelease
+  ./gradlew :app:assembleRelease
   ```
   Đầu ra: `app/build/outputs/apk/release/app-release.apk`
 
 - **Biên dịch Android App Bundle (`.aab`) phát hành Google Play:**
   ```bash
-  gradle :app:bundleRelease
+  ./gradlew :app:bundleRelease
   ```
   Đầu ra: `app/build/outputs/bundle/release/app-release.aab`
 
@@ -88,19 +88,19 @@ Dự án sử dụng kiểm thử JVM thuần (JUnit 4) kết hợp **Robolectri
 
 - **Chạy toàn bộ bộ kiểm thử:**
   ```bash
-  gradle :app:testDebugUnitTest
+  ./gradlew :app:testDebugUnitTest
   ```
 - **Chạy riêng kiểm thử logic tài chính & tiền tệ (JVM thuần, chạy ngay cả khi offline hoàn toàn):**
   ```bash
-  gradle :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.ExampleUnitTest"
+  ./gradlew :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.ExampleUnitTest"
   ```
 - **Chạy riêng kiểm thử xuất Excel (`XlsxWriterTest`):**
   ```bash
-  gradle :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.domain.export.XlsxWriterTest"
+  ./gradlew :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.domain.export.XlsxWriterTest"
   ```
 - **Chạy kiểm thử giao diện Compose (Robolectric):**
   ```bash
-  gradle :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.ui.*"
+  ./gradlew :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.ui.*"
   ```
 
 Báo cáo kết quả HTML được xuất tại: `app/build/reports/tests/testDebugUnitTest/index.html`.
@@ -114,5 +114,5 @@ Báo cáo kết quả HTML được xuất tại: `app/build/reports/tests/testD
 | Lỗi `Schema export directory is not provided` | Mất cấu hình KSP `room.schemaLocation` | Kiểm tra khối `ksp { arg("room.schemaLocation", "$projectDir/schemas") }` trong `app/build.gradle.kts`. |
 | Robolectric báo `Failed to fetch maven artifact org.robolectric:android-all-instrumented:...` | Môi trường chạy không có kết nối mạng tới Maven Central để tải gói SDK Robolectric lần đầu | Chạy trong môi trường có mạng 1 lần để đệm artifact vào cache cục bộ, hoặc chạy trước nhóm test JVM thuần (`ExampleUnitTest`, `XlsxWriterTest`). |
 | KSP lỗi tương thích phiên bản khi nâng Kotlin | Phiên bản KSP gắn chặt với phiên bản Kotlin | Giữ đồng bộ bộ phiên bản `agp`, `kotlin`, `googleDevtoolsKsp` trong `gradle/libs.versions.toml`. Không tự ý nâng đơn lẻ. |
-| Lỗi build chậm sau khi chạy `clean` | Xóa cache cấu hình và cache biên dịch | Tránh chạy `gradle clean` trừ khi thật sự cần thiết; tận dụng `org.gradle.caching=true` và `org.gradle.configuration-cache=true`. |
+| Lỗi build chậm sau khi chạy `clean` | Xóa cache cấu hình và cache biên dịch | Tránh chạy `./gradlew clean` trừ khi thật sự cần thiết; tận dụng `org.gradle.caching=true` và `org.gradle.configuration-cache=true`. |
 | Lỗi `504 Gateway Time-out` hoặc `Network error` khi nhấn Publish | Lỗi mạng/hạ tầng tạm thời từ dịch vụ xuất bản | Xác nhận `versionCode` lớn hơn phiên bản hiện tại trên Play Console, chạy `:app:bundleRelease` thành công rồi thử Publish lại. |

@@ -112,9 +112,10 @@
 
         <h2>2. Quyền Thiết Bị & Khai Báo Hệ Thống</h2>
         <ul>
-            <li><strong>Không có quyền INTERNET:</strong> Ứng dụng hoàn toàn không khai báo và không yêu cầu quyền <code>android.permission.INTERNET</code> trong tệp <code>AndroidManifest.xml</code>. Ứng dụng không thể kết nối mạng dưới bất kỳ hình thức nào.</li>
+            <li><strong>Không khai báo quyền INTERNET:</strong> Ứng dụng không khai báo quyền <code>android.permission.INTERNET</code> trong tệp <code>AndroidManifest.xml</code>.</li>
             <li><strong>Cố vấn chi tiêu ngoại tuyến (Local Spending Advisor):</strong> Tính năng phân tích và gợi ý chi tiêu hoạt động hoàn toàn bằng thuật toán nội bộ trên thiết bị, chạy 100% ngoại tuyến và không truyền bất kỳ dữ liệu nào ra bên ngoài.</li>
-            <li><strong>Không yêu cầu quyền đọc/ghi bộ nhớ diện rộng:</strong> Ứng dụng không yêu cầu <code>READ_EXTERNAL_STORAGE</code> hoặc <code>WRITE_EXTERNAL_STORAGE</code>. Báo cáo tài chính (Excel <code>.xlsx</code>, tài liệu PDF, văn bản tóm tắt) được chia sẻ qua cơ chế an toàn tiêu chuẩn của hệ điều hành Android (<code>FileProvider</code>).</li>
+            <li><strong>Không yêu cầu quyền đọc/ghi bộ nhớ diện rộng:</strong> Ứng dụng không yêu cầu <code>READ_EXTERNAL_STORAGE</code> hoặc <code>WRITE_EXTERNAL_STORAGE</code>. Báo cáo tài chính (Excel <code>.xlsx</code>, tài liệu PDF, văn bản tóm tắt) và tệp sao lưu được chia sẻ qua cơ chế an toàn tiêu chuẩn của hệ điều hành Android (<code>FileProvider</code>).</li>
+            <li><strong>Chia sẻ dữ liệu theo lựa chọn của người dùng:</strong> Khi bạn chủ động xuất báo cáo hoặc tệp sao lưu rồi gửi qua ứng dụng khác (như nhắn tin, email, lưu trữ đám mây), dữ liệu trong tệp xuất đó sẽ rời khỏi thiết bị theo lựa chọn của bạn và chịu sự điều chỉnh của chính sách quyền riêng tư của ứng dụng/dịch vụ bạn chọn.</li>
         </ul>
 
         <h2>3. Sao Lưu Mã Hóa & Toàn Vẹn Dữ Liệu</h2>
@@ -164,9 +165,10 @@
 
         <h2>2. System Permissions & Architectural Declarations</h2>
         <ul>
-            <li><strong>No INTERNET Permission:</strong> The app does not declare or request the <code>android.permission.INTERNET</code> permission in its <code>AndroidManifest.xml</code>. It is technically incapable of network connectivity.</li>
+            <li><strong>No INTERNET Permission:</strong> The app does not declare the <code>android.permission.INTERNET</code> permission in its <code>AndroidManifest.xml</code>.</li>
             <li><strong>Offline Spending Advisor:</strong> Financial insights and budget calculations are performed strictly on-device using local analytical algorithms, operating 100% offline.</li>
-            <li><strong>No Broad Storage Permissions:</strong> The app does not require <code>READ_EXTERNAL_STORAGE</code> or <code>WRITE_EXTERNAL_STORAGE</code>. Financial reports (Excel <code>.xlsx</code>, PDF documents, text summaries) are shared securely via Android's native <code>FileProvider</code> mechanism.</li>
+            <li><strong>No Broad Storage Permissions:</strong> The app does not require <code>READ_EXTERNAL_STORAGE</code> or <code>WRITE_EXTERNAL_STORAGE</code>. Financial reports (Excel <code>.xlsx</code>, PDF documents, text summaries) and backup files are shared securely via Android's native <code>FileProvider</code> mechanism.</li>
+            <li><strong>User-Initiated Sharing:</strong> When you intentionally export a report or backup file and send it through another app (such as messaging apps, email, or cloud storage), that exported data leaves your device by your choice and is governed by the privacy policy of the third-party app or service you select.</li>
         </ul>
 
         <h2>3. Encrypted Backups & Security Practices</h2>

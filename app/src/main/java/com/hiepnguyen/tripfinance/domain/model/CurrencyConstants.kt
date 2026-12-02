@@ -205,146 +205,103 @@ sealed class RateValidationResult {
 }
 
 /**
- * Bộ xử lý và kiểm định số tiền chặt chẽ cho toàn bộ ứng dụng.
- * - Với VND: Loại bỏ số thập phân hoàn toàn.
- *   Xử lý chính xác dấu phân cách hàng nghìn (1.500 -> 1500, 25.450 -> 25450, 1.500.000 -> 1500000).
- *   Từ chối số thập phân trong VND (1.5, 1,5, 25.4, 1500.5 -> Báo lỗi rõ ràng).
- * - Với Ngoại tệ: Cho phép số thập phân (cents), kiểm tra định dạng chính xác.
- * - Tỷ giá: Bắt buộc phải là số dương hợp lệ, cấm ký tự lạ (như abc), cấm âm thầm gán mặc định 1.0.
+ * Bộ xử lý và kiểm định số tiền chặt chẽ cho toàn bộ ứng dụng theo quy tắc kiểu Pháp:
+ * - Dấu phân cách phần nguyên và phần thập phân: CHỈ dùng dấu phẩy (`,`), tuyệt đối không dùng dấu chấm (`.`).
+ * - Dấu phân cách hàng nghìn: dùng khoảng trắng (`1 500`, `25 450`, `1 500 000`) hoặc nhập liền (`1500`).
+ * - Với tiền tròn đồng (`VND`, `THB`, `JPY`, `CNY`, `KRW`, `IDR`): Từ chối hoàn toàn dấu phẩy và dấu chấm.
+ * - Với ngoại tệ 2 chữ số thập phân (`USD`, `EUR`, `SGD`, `GBP`, `AUD`...): Cho phép phần thập phân bằng dấu phẩy (`12,50`, `1 500,50`) và làm tròn đến 2 chữ số sau dấu phẩy.
+ * - Tỷ giá: Bắt buộc là số dương hợp lệ theo quy tắc kiểu Pháp (`25 450` hoặc `1,08`), cấm ký tự lạ và dấu chấm.
  * - Chống tràn số, chống NaN, chống Infinity, kiểm soát hạn mức trần 100 tỷ.
  */
 object FinancialInputValidator {
 
+    private fun normalizeSpaces(raw: String): String {
+        return raw.replace('\u00A0', ' ')
+            .replace('\u202F', ' ')
+            .trim()
+    }
+
+    private fun isValidFrenchInteger(part: String): Boolean {
+        if (part.isEmpty()) return false
+        if (part.all { it.isDigit() }) return true
+        val groups = part.split(' ')
+        return groups.size > 1 &&
+                groups.all { it.isNotEmpty() && it.all(Char::isDigit) } &&
+                groups.first().length in 1..3 &&
+                groups.drop(1).all { it.length == 3 }
+    }
+
     fun parseAmount(input: String, currency: String): AmountValidationResult {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) {
+        val normalized = normalizeSpaces(input)
+        if (normalized.isEmpty()) {
             return AmountValidationResult.Error("Vui lòng nhập số tiền")
         }
 
         val upperCurr = currency.trim().uppercase(Locale.ROOT).ifEmpty { "VND" }
         if (SupportedCurrencies.isZeroDecimalCurrency(upperCurr)) {
-            val normalized = trimmed.replace(" ", "")
-
-            // 1. Chặn nếu có cả . và , (Ví dụ: 1.500.000,50) -> Số thập phân
-            if (normalized.contains('.') && normalized.contains(',')) {
-                return AmountValidationResult.Error("Tiền $upperCurr không hỗ trợ số thập phân")
-            }
-
-            // 2. Chặn ký tự lạ
-            if (!normalized.all { it.isDigit() || it == '.' || it == ',' }) {
-                return AmountValidationResult.Error("Số tiền $upperCurr chỉ bao gồm các chữ số")
-            }
-
-            // 3. Số nguyên thuần túy (VD: 1500, 25450, 1500000)
-            if (normalized.all { it.isDigit() }) {
-                val longVal = normalized.toLongOrNull()
-                    ?: return AmountValidationResult.Error("Số tiền vượt quá giới hạn xử lý")
-                if (longVal <= 0L) return AmountValidationResult.Error("Số tiền phải lớn hơn 0")
-                if (longVal > FinancialLimits.MAX_TRANSACTION_AMOUNT) {
-                    return AmountValidationResult.Error("Số tiền tối đa là 100 tỷ $upperCurr")
-                }
-                return AmountValidationResult.Success(longVal.toDouble(), isWholeNumber = true)
-            }
-
-            // 4. Có dấu chấm '.'
             if (normalized.contains('.')) {
-                val parts = normalized.split('.')
-                // Kiểm tra xem có phải định dạng phân cách hàng nghìn không:
-                // Phần đầu 1..3 chữ số, tất cả các phần sau ĐÚNG 3 chữ số (VD: 1.500, 25.450, 1.500.000)
-                val isThousandGrouping = parts.size > 1 &&
-                        parts.all { it.isNotEmpty() && it.all { c -> c.isDigit() } } &&
-                        parts.first().length in 1..3 &&
-                        parts.drop(1).all { it.length == 3 }
-
-                if (isThousandGrouping) {
-                    val rawDigits = parts.joinToString("")
-                    val longVal = rawDigits.toLongOrNull()
-                        ?: return AmountValidationResult.Error("Số tiền vượt quá giới hạn xử lý")
-                    if (longVal <= 0L) return AmountValidationResult.Error("Số tiền phải lớn hơn 0")
-                    if (longVal > FinancialLimits.MAX_TRANSACTION_AMOUNT) {
-                        return AmountValidationResult.Error("Số tiền tối đa là 100 tỷ $upperCurr")
-                    }
-                    return AmountValidationResult.Success(longVal.toDouble(), isWholeNumber = true)
-                } else {
-                    // Chứa dấu chấm nhưng không phải phân cách hàng nghìn (VD: 1.5, 25.45, 1.50)
-                    return AmountValidationResult.Error("Tiền $upperCurr không hỗ trợ số thập phân (Ví dụ gõ 1.500 cho 1 nghìn 5 trăm)")
-                }
+                return AmountValidationResult.Error(
+                    "Tiền $upperCurr không dùng dấu chấm hay số thập phân. Hãy dùng khoảng trắng cho hàng nghìn (VD: 1 500)"
+                )
             }
-
-            // 5. Có dấu phẩy ','
             if (normalized.contains(',')) {
-                val parts = normalized.split(',')
-                val isThousandGrouping = parts.size > 1 &&
-                        parts.all { it.isNotEmpty() && it.all { c -> c.isDigit() } } &&
-                        parts.first().length in 1..3 &&
-                        parts.drop(1).all { it.length == 3 }
-
-                if (isThousandGrouping) {
-                    val rawDigits = parts.joinToString("")
-                    val longVal = rawDigits.toLongOrNull()
-                        ?: return AmountValidationResult.Error("Số tiền vượt quá giới hạn xử lý")
-                    if (longVal <= 0L) return AmountValidationResult.Error("Số tiền phải lớn hơn 0")
-                    if (longVal > FinancialLimits.MAX_TRANSACTION_AMOUNT) {
-                        return AmountValidationResult.Error("Số tiền tối đa là 100 tỷ $upperCurr")
-                    }
-                    return AmountValidationResult.Success(longVal.toDouble(), isWholeNumber = true)
-                } else {
-                    return AmountValidationResult.Error("Tiền $upperCurr không hỗ trợ số thập phân (Ví dụ gõ 1,500 cho 1 nghìn 5 trăm)")
-                }
+                return AmountValidationResult.Error(
+                    "Tiền $upperCurr không hỗ trợ số thập phân (dấu phẩy chỉ dùng cho phần thập phân)"
+                )
+            }
+            if (!normalized.all { it.isDigit() || it == ' ' }) {
+                return AmountValidationResult.Error(
+                    "Số tiền $upperCurr chỉ bao gồm các chữ số (dùng khoảng trắng cho hàng nghìn, VD: 1 500)"
+                )
+            }
+            if (!isValidFrenchInteger(normalized)) {
+                return AmountValidationResult.Error(
+                    "Định dạng hàng nghìn kiểu Pháp không hợp lệ (VD: 1 500 hoặc 1 500 000)"
+                )
             }
 
-            return AmountValidationResult.Error("Định dạng số tiền $upperCurr không hợp lệ")
+            val rawDigits = normalized.replace(" ", "")
+            val longVal = rawDigits.toLongOrNull()
+                ?: return AmountValidationResult.Error("Số tiền vượt quá giới hạn xử lý")
+            if (longVal <= 0L) return AmountValidationResult.Error("Số tiền phải lớn hơn 0")
+            if (longVal > FinancialLimits.MAX_TRANSACTION_AMOUNT) {
+                return AmountValidationResult.Error("Số tiền tối đa là 100 tỷ $upperCurr")
+            }
+            return AmountValidationResult.Success(longVal.toDouble(), isWholeNumber = true)
         } else {
-            // Các đồng tiền khác (USD, EUR, SGD, GBP, AUD,...): Cho phép thập phân và làm tròn đến 2 chữ số sau dấu phẩy
-            var normalized = trimmed.replace(" ", "")
-            if (!normalized.all { it.isDigit() || it == '.' || it == ',' }) {
-                return AmountValidationResult.Error("Định dạng số tiền không hợp lệ")
+            // Các đồng tiền có 2 chữ số thập phân (USD, EUR, SGD, GBP, AUD,...):
+            // Quy tắc kiểu Pháp: chỉ dùng dấu phẩy (,) cho phần thập phân, khoảng trắng cho hàng nghìn.
+            if (normalized.contains('.')) {
+                return AmountValidationResult.Error(
+                    "Chỉ dùng dấu phẩy (,) cho phần thập phân theo kiểu Pháp, không dùng dấu chấm (VD: 1 500,50)"
+                )
+            }
+            if (!normalized.all { it.isDigit() || it == ',' || it == ' ' }) {
+                return AmountValidationResult.Error("Định dạng số tiền không hợp lệ (VD: 1 500,50)")
             }
 
-            val dotCount = normalized.count { it == '.' }
             val commaCount = normalized.count { it == ',' }
+            if (commaCount > 1) {
+                return AmountValidationResult.Error(
+                    "Chỉ dùng một dấu phẩy (,) cho phần thập phân theo kiểu Pháp (VD: 1 500,50)"
+                )
+            }
 
-            var doubleVal: Double? = null
-            if (dotCount == 0 && commaCount == 0) {
-                doubleVal = normalized.toDoubleOrNull()
-            } else if (dotCount > 1 && commaCount == 0) {
-                // Dạng 1.500.000
-                val parts = normalized.split('.')
-                if (parts.size > 1 && parts.drop(1).all { it.length == 3 }) {
-                    doubleVal = parts.joinToString("").toDoubleOrNull()
-                }
-            } else if (commaCount > 1 && dotCount == 0) {
-                // Dạng 1,500,000
+            val doubleVal: Double? = if (commaCount == 0) {
+                if (isValidFrenchInteger(normalized)) {
+                    normalized.replace(" ", "").toDoubleOrNull()
+                } else null
+            } else {
                 val parts = normalized.split(',')
-                if (parts.size > 1 && parts.drop(1).all { it.length == 3 }) {
-                    doubleVal = parts.joinToString("").toDoubleOrNull()
-                }
-            } else if (dotCount >= 1 && commaCount == 1) {
-                if (normalized.indexOf('.') < normalized.indexOf(',')) {
-                    // 1.500,50
-                    doubleVal = normalized.replace(".", "").replace(',', '.').toDoubleOrNull()
-                } else {
-                    // 1,500.50
-                    doubleVal = normalized.replace(",", "").toDoubleOrNull()
-                }
-            } else if (commaCount >= 1 && dotCount == 1) {
-                if (normalized.indexOf(',') < normalized.indexOf('.')) {
-                    // 1,500.50
-                    doubleVal = normalized.replace(",", "").toDoubleOrNull()
-                } else {
-                    // 1.500,50
-                    doubleVal = normalized.replace(".", "").replace(',', '.').toDoubleOrNull()
-                }
-            } else if (commaCount == 1 && dotCount == 0) {
-                // 12,50 hoặc 12,344 (nhất quán với dấu chấm đơn ở nhánh dưới)
-                doubleVal = normalized.replace(',', '.').toDoubleOrNull()
-            } else if (dotCount == 1 && commaCount == 0) {
-                // 12.50
-                doubleVal = normalized.toDoubleOrNull()
+                val intPart = parts[0]
+                val fracPart = parts[1]
+                if (isValidFrenchInteger(intPart) && fracPart.isNotEmpty() && fracPart.all(Char::isDigit)) {
+                    "${intPart.replace(" ", "")}.$fracPart".toDoubleOrNull()
+                } else null
             }
 
             if (doubleVal == null || !doubleVal.isFinite() || doubleVal.isNaN()) {
-                return AmountValidationResult.Error("Định dạng số tiền không hợp lệ")
+                return AmountValidationResult.Error("Định dạng số tiền không hợp lệ (VD: 12,50 hoặc 1 500,50)")
             }
             if (doubleVal <= 0.0) {
                 return AmountValidationResult.Error("Số tiền phải lớn hơn 0")
@@ -368,34 +325,73 @@ object FinancialInputValidator {
             return RateValidationResult.Success(1.0)
         }
 
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) {
+        val normalized = normalizeSpaces(input)
+        if (normalized.isEmpty()) {
             return RateValidationResult.Error("Vui lòng nhập tỷ giá quy đổi")
         }
 
-        val normalized = trimmed.replace(" ", "")
-        // Bắt buộc chỉ chứa chữ số hoặc dấu phân cách, cấm chữ cái như "abc"
-        if (!normalized.all { it.isDigit() || it == '.' || it == ',' }) {
-            return RateValidationResult.Error("Tỷ giá không hợp lệ. Vui lòng nhập số dương (Ví dụ: 25450 hoặc 1.08)")
+        if (normalized.contains('.')) {
+            return RateValidationResult.Error(
+                "Tỷ giá chỉ dùng dấu phẩy (,) cho phần thập phân theo kiểu Pháp (VD: 25 450 hoặc 1,08)"
+            )
+        }
+        if (!normalized.all { it.isDigit() || it == ',' || it == ' ' }) {
+            return RateValidationResult.Error(
+                "Tỷ giá không hợp lệ. Vui lòng nhập số dương theo kiểu Pháp (VD: 25 450 hoặc 1,08)"
+            )
         }
 
-        var rateVal: Double? = null
-        if (normalized.contains('.') && normalized.split('.').size == 2 &&
-            normalized.split('.')[1].length == 3 && normalized.split('.')[0].length in 1..3) {
-            // Dạng 25.450 (nghìn)
-            rateVal = normalized.replace(".", "").toDoubleOrNull()
+        val commaCount = normalized.count { it == ',' }
+        if (commaCount > 1) {
+            return RateValidationResult.Error(
+                "Tỷ giá chỉ được chứa tối đa một dấu phẩy (,) thập phân (VD: 1,08)"
+            )
+        }
+
+        val rateVal: Double? = if (commaCount == 0) {
+            if (isValidFrenchInteger(normalized)) {
+                normalized.replace(" ", "").toDoubleOrNull()
+            } else null
         } else {
-            rateVal = normalized.replace(',', '.').toDoubleOrNull()
+            val parts = normalized.split(',')
+            val intPart = parts[0]
+            val fracPart = parts[1]
+            if (isValidFrenchInteger(intPart) && fracPart.isNotEmpty() && fracPart.all(Char::isDigit)) {
+                "${intPart.replace(" ", "")}.$fracPart".toDoubleOrNull()
+            } else null
         }
 
         if (rateVal == null || !rateVal.isFinite() || rateVal.isNaN() || rateVal <= 0.0) {
-            return RateValidationResult.Error("Tỷ giá phải là số dương lớn hơn 0")
+            return RateValidationResult.Error("Tỷ giá phải là số dương lớn hơn 0 (VD: 25 450 hoặc 1,08)")
         }
         if (rateVal > FinancialLimits.MAX_EXCHANGE_RATE) {
             return RateValidationResult.Error("Tỷ giá vượt quá giới hạn tối đa cho phép")
         }
 
         return RateValidationResult.Success(rateVal)
+    }
+
+    /**
+     * Phân tích số thập phân không âm theo quy tắc kiểu Pháp (dùng cho tỷ lệ % trong chia tiền).
+     * Chỉ chấp nhận dấu phẩy (,) làm dấu thập phân, từ chối dấu chấm (.).
+     */
+    fun parseNonNegativeDecimal(input: String): Double? {
+        val normalized = normalizeSpaces(input)
+        if (normalized.isEmpty() || normalized.contains('.')) return null
+        if (!normalized.all { it.isDigit() || it == ',' || it == ' ' }) return null
+        val commaCount = normalized.count { it == ',' }
+        if (commaCount > 1) return null
+        val parsed = if (commaCount == 0) {
+            if (isValidFrenchInteger(normalized)) normalized.replace(" ", "").toDoubleOrNull() else null
+        } else {
+            val parts = normalized.split(',')
+            val intPart = parts[0]
+            val fracPart = parts[1]
+            if (isValidFrenchInteger(intPart) && fracPart.isNotEmpty() && fracPart.all(Char::isDigit)) {
+                "${intPart.replace(" ", "")}.$fracPart".toDoubleOrNull()
+            } else null
+        }
+        return if (parsed != null && parsed.isFinite() && !parsed.isNaN() && parsed >= 0.0) parsed else null
     }
 
     /**

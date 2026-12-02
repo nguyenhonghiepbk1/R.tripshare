@@ -60,13 +60,13 @@ CÁC TÍNH NĂNG CHÍNH:
 
 4. HỖ TRỢ ĐA TIỀN TỆ & TỶ GIÁ TÙY CHỈNH
 • Hỗ trợ 11 loại tiền tệ phổ biến: VND, USD, EUR, JPY, KRW, SGD, THB, CNY, GBP, AUD và Rupiah Indonesia (IDR).
-• Chuẩn hóa làm tròn: VND, THB, JPY, CNY, KRW, IDR làm tròn đến đơn vị đồng; các ngoại tệ khác làm tròn 2 chữ số sau dấu phẩy.
-• Cài đặt sẵn tỷ giá quy đổi tham khảo và cho phép tùy chỉnh tỷ giá linh hoạt cho từng chuyến đi.
+• Chuẩn hóa làm tròn & định dạng số kiểu Pháp (chỉ dùng dấu phẩy cho phần thập phân, khoảng trắng cho hàng nghìn): VND, THB, JPY, CNY, KRW, IDR làm tròn đến đơn vị đồng; các ngoại tệ khác làm tròn 2 chữ số sau dấu phẩy.
+• Cài đặt sẵn tỷ giá quy đổi mặc định chỉ mang tính tham khảo; người dùng nên tự cập nhật tỷ giá thực tế cho từng chuyến đi.
 
 5. BẢO VỆ DỮ LIỆU CỤC BỘ & 100% NGOẠI TUYẾN
-• Hoàn toàn không cần kết nối Internet: Ứng dụng không yêu cầu quyền INTERNET trong hệ thống, hoạt động bình thường trên máy bay hoặc vùng không có sóng di động.
+• Hoàn toàn không cần kết nối Internet: Ứng dụng không khai báo quyền INTERNET trong hệ thống, hoạt động bình thường trên máy bay hoặc vùng không có sóng di động.
 • Cơ sở dữ liệu SQLite được mã hóa cục bộ bằng SQLCipher (AES-256) kết hợp quản lý khóa Android KeyStore.
-• Tính năng xuất/nhập sao lưu định dạng JSON tương thích ngược với các bản sao lưu cũ, tùy chọn mã hóa mật khẩu (AES-GCM và PBKDF2 600.000 vòng lặp).
+• Tính năng xuất/nhập sao lưu định dạng JSON tương thích ngược với các bản sao lưu cũ, tùy chọn mã hóa mật khẩu (AES-GCM và PBKDF2 600 000 vòng lặp).
 
 6. XUẤT BÁO CÁO TÀI CHÍNH & SONG NGỮ VIỆT - ANH
 • Bảng tính Microsoft Excel (.xlsx) đa sheet chuẩn OpenXML (Tổng quan, Chi tiêu, Theo thành viên, Quỹ chung, Gợi ý chuyển khoản) tích hợp cơ chế chống tiêm công thức.
@@ -90,12 +90,14 @@ Khi điền thông tin trong **Cài đặt cửa hàng (Store settings)** trên 
 | Mục thiết lập | Giá trị cấu hình |
 | :--- | :--- |
 | **Loại ứng dụng (App category)** | **Ứng dụng (Apps)** |
-| **Danh mục (Category)** | **Tài chính (Finance)** *(hoặc Năng suất / Productivity)* |
-| **Thẻ phân loại (Tags)** | `Quản lý chi tiêu`, `Tài chính cá nhân`, `Du lịch`, `Công cụ`, `Quản lý tiền` |
-| **Xếp hạng nội dung (Content Rating)** | **3+ (Mọi lứa tuổi / Everyone)** — Không có nội dung người lớn, cờ bạc hay bạo lực |
+| **Danh mục (Category)** | Đề xuất **Năng suất (Productivity)** hoặc **Du lịch & Địa phương (Travel & Local)** |
+| **Thẻ phân loại (Tags)** | **Chọn từ danh sách có sẵn** trên Google Play Console *(chọn tối đa 5 thẻ phù hợp, không tự nhập thẻ tự do)* |
+| **Xếp hạng nội dung (Content Rating)** | Xác định theo **kết quả bảng câu hỏi IARC** trên Google Play Console *(dự kiến phù hợp mọi lứa tuổi — ứng dụng tiện ích ghi chép, không có nội dung người lớn, cờ bạc hay bạo lực)* |
 | **Quảng cáo (Ads)** | Chọn **"Không, ứng dụng của tôi không chứa quảng cáo"** *(No ads)* |
 | **Truy cập ứng dụng (App access)** | Chọn **"Tất cả chức năng đều dùng được mà không cần thông tin đăng nhập đặc biệt"** |
 | **Đối tượng mục tiêu (Target audience)** | **18 tuổi trở lên (18+)** |
+
+> **Lưu ý về tỷ giá mặc định:** Tỷ giá quy đổi cài đặt sẵn trong ứng dụng **chỉ mang tính tham khảo** tại thời điểm biên soạn; người dùng nên chủ động kiểm tra và tự cập nhật tỷ giá thực tế theo từng chuyến đi.
 
 ---
 
@@ -107,7 +109,18 @@ Biểu mẫu **An toàn dữ liệu (Data Safety)** trên Google Play Console:
    - Chọn **Không (No)** — Ứng dụng không thu thập bất kỳ dữ liệu người dùng nào.
    - Toàn bộ dữ liệu được lưu trữ cục bộ trong vùng nhớ bảo mật nội bộ của ứng dụng.
 2. **Chia sẻ dữ liệu (Data sharing):**
-   - Chọn **Không (No)** — Không có dữ liệu nào được gửi lên máy chủ hay chia sẻ với bên thứ ba.
+   - Chọn **Không (No)** — Không có dữ liệu nào được gửi lên máy chủ hay chia sẻ với bên thứ ba *(trừ khi người dùng chủ động xuất báo cáo hoặc tệp sao lưu và tự gửi qua ứng dụng khác)*.
 3. **Thực hành bảo mật (Security practices):**
    - **Dữ liệu được mã hóa khi lưu trữ (Data is encrypted at rest):** Đánh dấu **CÓ (Yes)** (Mã hóa CSDL SQLCipher AES-256).
    - **Cơ chế xóa dữ liệu (Data deletion mechanism):** Đánh dấu **CÓ (Yes)** (Người dùng có thể xóa từng bản ghi, xóa chuyến đi trong ứng dụng hoặc gỡ cài đặt ứng dụng để xóa toàn bộ dữ liệu khỏi thiết bị).
+
+---
+
+## 4. Checklist Tài Sản Cửa Hàng (Store Assets Checklist)
+
+Kiểm tra đầy đủ các tài sản bắt buộc trước khi gửi duyệt bản phát hành trên Google Play Console:
+
+- [ ] **Biểu tượng ứng dụng (App Icon):** Kích thước `512 × 512 px`, định dạng **PNG 32-bit** (tối đa 1 MB).
+- [ ] **Đồ họa nổi bật (Feature Graphic):** Kích thước `1024 × 500 px`, định dạng **PNG** (không kênh trong suốt, có thể xuất từ `distribution/feature_graphic.html`).
+- [ ] **Ảnh chụp màn hình điện thoại (Screenshots):** Từ **2–8 ảnh chụp** màn hình thực tế của ứng dụng (PNG/JPEG), minh họa các màn hình chính (Tổng quan, Chi tiêu, Quỹ đoàn, Quyết toán, Xuất báo cáo).
+- [ ] **URL Chính sách quyền riêng tư công khai (Public Privacy Policy URL):** Đường dẫn HTTPS công khai, truy cập trực tiếp không cần đăng nhập (xuất bản từ `distribution/privacy_policy.html`), khai báo tại mục *App content ➔ Privacy policy* trên Google Play Console.
