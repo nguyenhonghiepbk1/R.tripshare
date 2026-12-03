@@ -1,7 +1,7 @@
 # CHÍNH SÁCH QUYỀN RIÊNG TƯ / PRIVACY POLICY - TRIPFINANCE
 
-*Ngày có hiệu lực: 29 tháng 11 năm 2026 / Effective Date: November 29, 2026*  
-*Phiên bản / Version: 27.0 (Mã gói ứng dụng: `com.hiepnguyen.tripfinance.oddnis`)*
+*Ngày có hiệu lực: 02 tháng 12 năm 2026 / Effective Date: December 2, 2026*  
+*Phiên bản / Version: 28.0 (Mã gói ứng dụng: `com.hiepnguyen.tripfinance.oddnis`)*
 
 ---
 
@@ -39,7 +39,7 @@ TripFinance được xây dựng trên triết lý **"Privacy-by-Design" (Bảo 
 ## 3. Bảo Mật Dữ Liệu & Sao Lưu Mã Hóa
 
 - **Mã hóa cơ sở dữ liệu:** Toàn bộ bảng dữ liệu Room SQLite được mã hóa cấp trang bằng thư viện SQLCipher AES-256. Khóa mã hóa cơ sở dữ liệu được tạo ngẫu nhiên bảo mật bằng `SecureRandom` và lưu trữ an toàn trong vùng nhớ ứng dụng được bảo vệ bởi Android KeyStore.
-- **Sao lưu mã hóa (Encrypted Backup):** Khi bạn xuất tệp sao lưu dữ liệu chuyến đi định dạng JSON, bạn có thể tùy chọn mã hóa tệp bằng thuật toán AES-GCM với khóa dẫn xuất từ mật khẩu người dùng thông qua hàm PBKDF2 (600.000 vòng lặp HMAC-SHA256 theo khuyến nghị bảo mật). Tệp sao lưu chỉ có thể mở lại khi nhập chính xác mật khẩu đã đặt.
+- **Sao lưu mã hóa (Encrypted Backup):** Khi bạn xuất tệp sao lưu dữ liệu chuyến đi định dạng JSON, bạn có thể tùy chọn mã hóa tệp bằng thuật toán AES-GCM với khóa dẫn xuất từ mật khẩu người dùng thông qua hàm PBKDF2 (600 000 vòng lặp HMAC-SHA256 theo khuyến nghị bảo mật). Tệp sao lưu chỉ có thể mở lại khi nhập chính xác mật khẩu đã đặt.
 - **Không tự động sao lưu đám mây:** Thuộc tính `android:allowBackup="false"` được kích hoạt trong tệp cấu hình ứng dụng nhằm ngăn ngừa việc hệ điều hành tự động đưa tệp cơ sở dữ liệu lên các dịch vụ lưu trữ đám mây chưa được kiểm soát.
 
 ---
@@ -106,7 +106,7 @@ TripFinance is built upon a strict **Privacy-by-Design** architecture: the app o
 ## 3. Data Protection & Encrypted Backup Practices
 
 - **Database Encryption at Rest:** The entire Room SQLite database is encrypted at the page level using SQLCipher with AES-256. Database encryption keys are generated using `SecureRandom` and stored in application-private storage protected by Android KeyStore.
-- **Passphrase-Protected Encrypted Backup:** When you export a trip backup file in JSON format, you can optionally encrypt the archive using AES-GCM with a cryptographic key derived from your passphrase via PBKDF2 (600,000 HMAC-SHA256 iterations in compliance with security guidelines). The backup can only be decrypted when providing the correct passphrase.
+- **Passphrase-Protected Encrypted Backup:** When you export a trip backup file in JSON format, you can optionally encrypt the archive using AES-GCM with a cryptographic key derived from your passphrase via PBKDF2 (600 000 HMAC-SHA256 iterations in compliance with security guidelines). The backup can only be decrypted when providing the correct passphrase.
 - **Disabled Automatic Cloud Backups:** We configure `android:allowBackup="false"` to prevent operating system mechanisms from uploading unencrypted database snapshots to external cloud backups.
 
 ---

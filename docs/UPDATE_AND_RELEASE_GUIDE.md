@@ -72,7 +72,7 @@ Mỗi lần chuẩn bị phát hành bản cập nhật mới lên Google Play C
 
 ### Bước 1: Kiểm tra & tăng số phiên bản (`app/build.gradle.kts`)
 - **KHÔNG** thay đổi `applicationId` (`"com.hiepnguyen.tripfinance.oddnis"`), `namespace` (`"com.hiepnguyen.tripfinance"`) hay `signingConfigs`.
-- Tăng `versionCode` lên giá trị **lớn hơn hẳn** phiên bản mới nhất trên Play Console (ví dụ `27 ➔ 28`) và cập nhật `versionName` tương ứng (ví dụ `"28.0"`).
+- Tăng `versionCode` lên giá trị **lớn hơn hẳn** phiên bản mới nhất trên Play Console (ví dụ `28 ➔ 29`) và cập nhật `versionName` tương ứng (ví dụ `"29.0"`).
 
 ### Bước 2: Đồng bộ toàn bộ tài liệu phát hành
 | Tệp cần cập nhật | Mục cần đồng bộ |

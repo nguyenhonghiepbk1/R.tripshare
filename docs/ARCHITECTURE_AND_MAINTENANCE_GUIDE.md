@@ -28,7 +28,7 @@ TripFinance tổ chức mã nguồn thành 3 tầng tách biệt, vận hành **
 │ • SettlementEngine (Min-Transfers)│   │ • SQLCipher AES-256        │
 │ • LocalSpendingAdvisor (Cục bộ)   │   │ • DatabaseKeyManager       │
 │ • XlsxWriter / PdfReportExporter  │   │ • BackupRestoreManager v8  │
-│ • ReportGenerator                 │   │ • BackupCryptoUtils        │
+│ • PdfTableLayout / ReportGenerator│   │ • BackupCryptoUtils        │
 └───────────────────────────────────┘   └────────────────────────────┘
 ```
 
@@ -117,7 +117,9 @@ Mọi quy tắc tiền tệ tập trung tại **Single Source of Truth**: `domai
   - Phòng chống **Formula Injection** (`=`, `+`, `-`, `@` tự thêm tiền tố `'`).
   - Định dạng ô số nguyên (`s="2"`) cho tiền tệ tròn đồng và số thập phân (`s="3"`) cho tiền tệ 2 chữ số thập phân.
   - Khử ký tự điều khiển XML 1.0 và chuẩn hóa tên sheet ≤ 31 ký tự.
-- **PDF (`PdfReportExporter.kt`):** Vẽ trực tiếp bằng Android `PdfDocument` khổ A4, phân trang tự động, hỗ trợ song ngữ VI/EN.
+- **PDF (`PdfReportExporter.kt` & `PdfTableLayout.kt`):** Vẽ trực tiếp bằng Android `PdfDocument` khổ A4 (`595 × 842 pt`, vùng nội dung `523 pt`), hỗ trợ song ngữ VI/EN với bộ dàn bảng `PdfTableRenderer` / `PdfTextWrapper`:
+  - Tự động gói và xuống dòng văn bản dài (kể cả chuỗi liên tục không khoảng trắng) trong từng ô, tự mở rộng chiều cao dòng và lặp lại thanh tiêu đề bảng khi ngắt trang.
+  - Cột **Số tiền** trong bảng chi tiêu hiển thị cả số tiền đã quy đổi về đồng tiền chung lẫn số tiền gốc theo loại tiền tệ đã chi (kèm tỷ giá) đối với các khoản ngoại tệ; bảng đóng quỹ tách biệt rõ ràng các cột `STT`, `Thời gian`, `Thành viên`, `Số tiền nộp`, `Ghi chú` với vạch ngăn cột và căn lề nhất quán.
 - **Văn bản (`ReportGenerator.kt`):** Tạo báo cáo tóm tắt thuần text để sao chép nhanh.
 
 ---

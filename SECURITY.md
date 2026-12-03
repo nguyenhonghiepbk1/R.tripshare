@@ -3,7 +3,7 @@
 Dự án **TripFinance** áp dụng các biện pháp bảo vệ dữ liệu kỹ thuật minh bạch, thực tế và chặt chẽ nhằm bảo vệ thông tin quản lý tài chính của người dùng trên nền tảng Android.
 
 - **Mã gói ứng dụng (Application ID):** `com.hiepnguyen.tripfinance.oddnis`
-- **Phiên bản hiện tại:** `27.0`
+- **Phiên bản hiện tại:** `28.0`
 - **Quyền mạng:** Không khai báo quyền `android.permission.INTERNET`.
 
 ---
@@ -22,7 +22,7 @@ Dự án **TripFinance** áp dụng các biện pháp bảo vệ dữ liệu k�
 
 - **Mã Hóa CSDL Cấp Trang (Database Encryption at Rest):**
   - Toàn bộ cơ sở dữ liệu Room SQLite (`trip_finance_database`), bao gồm các bản ghi chi tiêu, phân bổ, quỹ đoàn, nhật ký kiểm toán và gợi ý chuyển khoản, được mã hóa cấp trang bằng thư viện **SQLCipher** tiêu chuẩn AES-256 (`net.zetetic:sqlcipher-android:4.6.1`).
-  - **Tương thích trang nhớ 16 KB (Android 15+ / TargetSdk = 36):** Các thư viện liên kết động native (`.so`) của SQLCipher được biên dịch với căn chỉnh ELF 16 KB (16,384 bytes), đảm bảo tương thích ổn định khi vận hành trên Android 15/16 và các thiết bị phần cứng hỗ trợ kích thước trang bộ nhớ 16 KB.
+  - **Tương thích trang nhớ 16 KB (Android 15+ / TargetSdk = 36):** Các thư viện liên kết động native (`.so`) của SQLCipher được biên dịch với căn chỉnh ELF 16 KB (16 384 bytes), đảm bảo tương thích ổn định khi vận hành trên Android 15/16 và các thiết bị phần cứng hỗ trợ kích thước trang bộ nhớ 16 KB.
 - **Quản Lý Khóa (Android KeyStore):**
   - Khóa mã hóa 256-bit được sinh ngẫu nhiên bảo mật bằng `SecureRandom`, được bảo vệ qua thuật toán `AES/GCM/NoPadding` và quản lý trong **Android KeyStore (được bảo vệ bằng phần cứng TEE/StrongBox trên thiết bị hỗ trợ)**.
 - **Kiến Trúc Thất Bại An Toàn (Fail-Closed Architecture):**
@@ -106,7 +106,7 @@ Tấn công Formula Injection xảy ra khi dữ liệu người dùng nhập (nh
 - **Quy Tắc Trích Xuất Dữ Liệu (`data_extraction_rules.xml` & `backup_rules.xml`):**
   - Loại trừ toàn bộ thư mục CSDL (`<exclude domain="database" path="."/>`) và `sharedpref` (`<exclude domain="sharedpref" path="."/>`) khỏi các cơ chế sao lưu đám mây (`cloud-backup`) và chuyển dữ liệu giữa thiết bị (`device-transfer`) của Android. Lưu ý: cấu hình này không ngăn truy cập qua ADB trên bản dựng debug hoặc thiết bị đã root.
 - **Sao Lưu Mã Hóa Tùy Chọn:**
-  - Khi xuất tệp sao lưu JSON, người dùng có thể đặt mật khẩu mã hóa. Ứng dụng sử dụng thuật toán AES-GCM với hàm dẫn xuất khóa PBKDF2 (600.000 vòng lặp HMAC-SHA256 theo khuyến nghị bảo mật).
+  - Khi xuất tệp sao lưu JSON, người dùng có thể đặt mật khẩu mã hóa. Ứng dụng sử dụng thuật toán AES-GCM với hàm dẫn xuất khóa PBKDF2 (600 000 vòng lặp HMAC-SHA256 theo khuyến nghị bảo mật).
 
 ---
 
@@ -125,8 +125,8 @@ Các biện pháp bảo mật của TripFinance tập trung bảo vệ dữ li�
 
 | Phiên bản | Trạng thái hỗ trợ cập nhật bảo mật |
 | :--- | :--- |
-| **27.0 (Hiện tại)** | :white_check_mark: Được hỗ trợ đầy đủ |
-| < 27.0 | :x: Không còn hỗ trợ |
+| **28.0 (Hiện tại)** | :white_check_mark: Được hỗ trợ đầy đủ |
+| < 28.0 | :x: Không còn hỗ trợ |
 
 ---
 

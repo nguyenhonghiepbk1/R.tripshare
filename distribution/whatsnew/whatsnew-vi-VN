@@ -1,6 +1,5 @@
-TripFinance v27.0:
-• Nâng cấp cách lưu tiền ngoại tệ 2 chữ số thập phân; dữ liệu cũ được chuyển đổi tự động.
-• Bổ sung đồng tiền Indonesia (IDR - Rp) kèm tỷ giá tham khảo và làm tròn đơn vị đồng.
-• Sửa lỗi chọn thành viên nộp quỹ đoàn: hiển thị đủ tên, tự xuống dòng cho đoàn đông người.
-• Thống nhất nhập & hiển thị số theo kiểu Pháp (chỉ dùng dấu phẩy cho phần thập phân).
-• Gắn dấu "Đã chuyển" theo đúng số tiền gợi ý khi khóa sổ; hoàn thiện song ngữ Việt - Anh.
+TripFinance v28.0:
+• Báo cáo PDF: bổ sung số tiền gốc bằng loại tiền đã chi (kèm tỷ giá) tại cột Số tiền bảng chi tiêu.
+• Khắc phục lỗi đè cột STT & Thời gian bảng đóng quỹ; cân chỉnh cột, tự xuống dòng tránh tràn khung và lặp tiêu đề khi sang trang.
+• Thống nhất nhập & hiển thị số kiểu Pháp (chỉ dùng dấu phẩy cho phần thập phân).
+• Bổ sung tiền Indonesia (IDR) và nâng cấp lưu ngoại tệ 2 chữ số thập phân (chuyển đổi dữ liệu cũ tự động).

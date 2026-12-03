@@ -94,9 +94,9 @@ Dự án sử dụng kiểm thử JVM thuần (JUnit 4) kết hợp **Robolectri
   ```bash
   ./gradlew :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.ExampleUnitTest"
   ```
-- **Chạy riêng kiểm thử xuất Excel (`XlsxWriterTest`):**
+- **Chạy riêng kiểm thử xuất Excel (`XlsxWriterTest`) & PDF (`PdfReportExporterTest`):**
   ```bash
-  ./gradlew :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.domain.export.XlsxWriterTest"
+  ./gradlew :app:testDebugUnitTest --tests "com.hiepnguyen.tripfinance.domain.export.*"
   ```
 - **Chạy kiểm thử giao diện Compose (Robolectric):**
   ```bash

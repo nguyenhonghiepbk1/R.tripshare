@@ -31,7 +31,7 @@ CÁC TÍNH NĂNG CHÍNH:
 
 6. XUẤT BÁO CÁO TÀI CHÍNH & SONG NGỮ VIỆT - ANH
 • Bảng tính Microsoft Excel (.xlsx) đa sheet chuẩn OpenXML (Tổng quan, Chi tiêu, Theo thành viên, Quỹ chung, Gợi ý chuyển khoản) tích hợp cơ chế chống tiêm công thức.
-• Tệp báo cáo PDF chuẩn A4 trình bày trang trọng, đầy đủ bảng kê thu chi và phân bổ công nợ.
+• Tệp báo cáo PDF chuẩn A4 trình bày rõ ràng, tự xuống dòng tránh tràn khung, hiển thị cả số tiền quy đổi và số tiền gốc bằng loại tiền đã chi.
 • Báo cáo tóm tắt văn bản dễ sao chép để gửi nhanh qua tin nhắn.
 • Chuyển đổi nhanh giao diện, cẩm nang hướng dẫn và báo cáo giữa Tiếng Việt và Tiếng Anh.
 

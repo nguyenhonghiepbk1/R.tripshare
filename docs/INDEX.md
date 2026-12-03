@@ -4,9 +4,9 @@ Tài liệu này đóng vai trò là **chỉ mục trung tâm (Master Index)** c
 
 - **Mã gói ứng dụng (Application ID):** `com.hiepnguyen.tripfinance.oddnis`
 - **Namespace nguồn:** `com.hiepnguyen.tripfinance`
-- **Phiên bản hiện tại:** `27.0` (`versionCode = 27`)
+- **Phiên bản hiện tại:** `28.0` (`versionCode = 28`)
 - **Phiên bản Schema CSDL (Room) & Sao lưu (JSON):** `v8`
-- **Ngày cập nhật tài liệu:** `30/11/2026`
+- **Ngày cập nhật tài liệu:** `02/12/2026`
 
 ---
 
@@ -68,7 +68,7 @@ Tài liệu này đóng vai trò là **chỉ mục trung tâm (Master Index)** c
 │       │       ├── domain/
 │       │       │   ├── ai/               # LocalSpendingAdvisor.kt (phân tích chi tiêu 100% cục bộ)
 │       │       │   ├── engine/           # Engines.kt (SplitCalculator, SettlementEngine Min-Transfers)
-│       │       │   ├── export/           # XlsxWriter.kt, ReportGenerator.kt, PdfReportExporter.kt
+│       │       │   ├── export/           # XlsxWriter.kt, ReportGenerator.kt, PdfReportExporter.kt, PdfTableLayout.kt
 │       │       │   └── model/            # CurrencyConstants.kt (11 tiền tệ, validator), DomainModels.kt
 │       │       └── ui/
 │       │           ├── components/       # UiComponents.kt (NumberFormatUtils, AutoFitSingleLineText), AiSpendingAdvisorDialog.kt
@@ -82,7 +82,9 @@ Tài liệu này đóng vai trò là **chỉ mục trung tâm (Master Index)** c
 │           ├── ExampleUnitTest.kt        # Kiểm thử đơn vị JVM: chia tiền, làm tròn, IDR, báo cáo XLSX
 │           ├── ExampleRobolectricTest.kt # Kiểm thử tích hợp Room Migration (1->8), Trigger khóa sổ, Backup/Restore
 │           ├── data/db/AppDatabaseMigration7To8Test.kt # Kiểm thử di trú 7->8 (USD khóa sổ, settlementJson, trigger, FK, VND)
-│           ├── domain/export/XlsxWriterTest.kt
+│           ├── domain/export/
+│           │   ├── PdfReportExporterTest.kt # Kiểm thử hình học PDF: tiền gốc ngoại tệ, xuống dòng tự động, không đè cột STT/Thời gian
+│           │   └── XlsxWriterTest.kt
 │           └── ui/
 │               ├── ComposeScreenshotUiTest.kt
 │               ├── FundContributionDialogUiTest.kt

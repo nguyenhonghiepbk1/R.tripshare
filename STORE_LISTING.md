@@ -3,7 +3,7 @@
 Tài liệu này cung cấp nội dung niêm yết theo chuẩn quy định của **Google Play Console**, sử dụng **Tiếng Việt (`vi-VN`) làm ngôn ngữ niêm yết duy nhất** trên Cửa hàng (phù hợp với ngôn ngữ giao diện chính của ứng dụng).
 
 - **Mã gói ứng dụng (Application ID):** `com.hiepnguyen.tripfinance.oddnis`
-- **Phiên bản (Version):** `27.0` (VersionCode: `27`)
+- **Phiên bản (Version):** `28.0` (VersionCode: `28`)
 - **Quyền mạng (Permissions):** Không có quyền INTERNET (`Zero-Internet`), hoạt động 100% ngoại tuyến.
 - **Phạm vi tính năng:** Quản lý chi tiêu đoàn, chia tiền nhóm, đối soát công nợ và gợi ý chuyển khoản; KHÔNG lưu trữ/xử lý tài khoản ngân hàng, KHÔNG tạo mã QR, KHÔNG thực hiện giao dịch chuyển tiền.
 
@@ -70,7 +70,7 @@ CÁC TÍNH NĂNG CHÍNH:
 
 6. XUẤT BÁO CÁO TÀI CHÍNH & SONG NGỮ VIỆT - ANH
 • Bảng tính Microsoft Excel (.xlsx) đa sheet chuẩn OpenXML (Tổng quan, Chi tiêu, Theo thành viên, Quỹ chung, Gợi ý chuyển khoản) tích hợp cơ chế chống tiêm công thức.
-• Tệp báo cáo PDF chuẩn A4 trình bày trang trọng, đầy đủ bảng kê thu chi và phân bổ công nợ.
+• Tệp báo cáo PDF chuẩn A4 trình bày rõ ràng, tự xuống dòng tránh tràn khung, hiển thị cả số tiền quy đổi và số tiền gốc bằng loại tiền đã chi.
 • Báo cáo tóm tắt văn bản dễ sao chép để gửi nhanh qua tin nhắn.
 • Chuyển đổi nhanh giao diện, cẩm nang hướng dẫn và báo cáo giữa Tiếng Việt và Tiếng Anh.
 

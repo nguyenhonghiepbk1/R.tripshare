@@ -3,7 +3,7 @@
 Ứng dụng quản lý tài chính nhóm dành cho đoàn công tác, du lịch và sự kiện gia đình. Thiết kế theo kiến trúc **Local-First**, bảo vệ dữ liệu cục bộ với mã hóa **SQLCipher (AES-256)** và vận hành **100% ngoại tuyến (Zero-Internet)**.
 
 - **Mã gói ứng dụng (Application ID):** `com.hiepnguyen.tripfinance.oddnis`
-- **Phiên bản (Version):** `27.0` (VersionCode: `27`)
+- **Phiên bản (Version):** `28.0` (VersionCode: `28`)
 - **Quyền mạng:** Không yêu cầu quyền `android.permission.INTERNET`.
 
 ---
@@ -41,7 +41,7 @@
 
 4. **Xuất Báo Cáo Tài Chính & Sao Lưu Dữ Liệu:**
    - Xuất báo cáo bảng tính Microsoft Excel (`.xlsx`) đa sheet chuẩn OpenXML (Tổng quan, Chi tiêu, Theo thành viên, Quỹ chung, Gợi ý chuyển khoản) hỗ trợ chính xác số thập phân ngoại tệ và tích hợp cơ chế phòng chống tiêm công thức (Formula Injection Protection).
-   - Xuất báo cáo tài liệu PDF khổ A4 trình bày trang trọng, có phân trang và bảng biểu thu chi chi tiết.
+   - Xuất báo cáo tài liệu PDF khổ A4 trình bày trang trọng, tự động giãn cột & xuống dòng chống tràn khung, lặp tiêu đề khi phân trang và hiển thị cả số tiền quy đổi lẫn số tiền gốc bằng loại tiền đã chi (kèm tỷ giá).
    - Xuất tệp văn bản tóm tắt nhanh để sao chép qua ứng dụng nhắn tin.
    - Sao lưu và khôi phục dữ liệu định dạng JSON (schema `v8`, tương thích ngược với các bản sao lưu cũ), hỗ trợ tùy chọn mã hóa mật khẩu bằng thuật toán AES-GCM kết hợp hàm dẫn xuất khóa PBKDF2 (600 000 vòng lặp) theo khuyến nghị bảo mật.
 
